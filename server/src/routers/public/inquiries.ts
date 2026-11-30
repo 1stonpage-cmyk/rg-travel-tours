@@ -4,6 +4,7 @@ import { readSettingBlock } from '../../content/settings';
 import { getDb } from '../../db/client';
 import { inquiries } from '../../db/schema';
 import { sendInquiryAckMail, sendInquiryOfficeMail } from '../../services/notify';
+import { sendStaffAlert } from '../../services/notify/staff-alerts';
 import { verifyTurnstile, turnstileRefusedError } from '../../services/turnstile';
 import { publicProcedure, router } from '../../trpc';
 
@@ -22,24 +23,35 @@ import { publicProcedure, router } from '../../trpc';
 async function sendInquiryNotices(input: InquiryInput, now: Date): Promise<void> {
   try {
     const contact = await readSettingBlock('contact');
-    // Office notification: uncapped, sent on every inquiry. Defensive
-    // check on `contact.email`, same as `receipts.ts`'s own.
-    if (contact.email) {
-      await sendInquiryOfficeMail(contact.email, {
-        type: input.type,
-        name: input.name,
-        email: input.email,
-        phone: input.phone,
-        requestedDate: input.requestedDate,
-        pax: input.pax,
-        routeDescription: input.routeDescription,
-        message: input.message,
-      });
-    }
+    // Office notification: uncapped, sent on every inquiry — now routed
+    // through `sendStaffAlert()` (owner decision 2026-11-30) so the office
+    // gets it by email, WhatsApp, or both, per `settings.staff_alerts`. The
+    // default channel is `'email'`, so a deployment with no `staff_alerts`
+    // row sends exactly the email this always sent — nothing changes.
+    await sendStaffAlert({
+      kind: 'trip_request',
+      firstName: input.name.trim().split(/\s+/)[0] ?? input.name,
+      route: input.routeDescription ?? 'custom',
+      date: input.requestedDate ?? 'flexible dates',
+      sendEmail: async () => {
+        // Defensive check on `contact.email`, same as `receipts.ts`'s own.
+        if (!contact.email) return;
+        await sendInquiryOfficeMail(contact.email, {
+          type: input.type,
+          name: input.name,
+          email: input.email,
+          phone: input.phone,
+          requestedDate: input.requestedDate,
+          pax: input.pax,
+          routeDescription: input.routeDescription,
+          message: input.message,
+        });
+      },
+    });
     // Guest acknowledgement: rate-capped inside `sendInquiryAckMail` itself
     // (one per email per hour) — a capped request still reaches here having
-    // already sent the office mail above, and returns without sending a
-    // second ack.
+    // already sent the office notification above, and returns without
+    // sending a second ack.
     await sendInquiryAckMail(input.email, input.name, now);
   } catch (error) {
     const kind = error instanceof Error ? error.name : typeof error;

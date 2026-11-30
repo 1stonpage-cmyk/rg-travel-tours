@@ -139,6 +139,7 @@ import {
   CouponUsageLimitReachedError,
   validateCoupon,
 } from '../../services/coupons';
+import { sendBookingHeldAlert } from '../../services/notify/staff-alerts';
 import {
   CapacityRefusedError,
   createHold as createHoldService,
@@ -1239,6 +1240,12 @@ export const checkoutRouter = router({
         // pre-1B path (sign in via /portal/login to pay).
         console.error('[checkout] session mint failed after hold committed:', sessionError);
       }
+      // Staff "booking held" alert (owner decision 2026-11-30) — AFTER the
+      // hold's own transaction has committed, same placement as the session
+      // mint above, and the same reasoning: a failed alert must never
+      // retroactively fail a hold that already succeeded. `sendBookingHeldAlert`
+      // never throws.
+      await sendBookingHeldAlert(result.bookingId);
       return result;
     } catch (error) {
       throw translateHoldError(error);
@@ -1345,6 +1352,8 @@ export const checkoutRouter = router({
           // failure here must not report this booking as a failed one.
           console.error('[checkout] session mint failed after hold committed:', sessionError);
         }
+        // See `createHold`'s identical call above for the reasoning.
+        await sendBookingHeldAlert(result.bookingId);
         return result;
       } catch (error) {
         throw translateHoldTransferError(error);

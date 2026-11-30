@@ -35,6 +35,16 @@
  *    `resolveWhatsappMessage()` falls back to `WHATSAPP_MESSAGE_DEFAULTS` (the
  *    same text `db/seed-data.ts` seeds), so a link keeps working, with real
  *    words, before anyone has saved this block even once.
+ * 4. `staff_alerts` (owner decision 2026-11-30). ADMIN-ONLY — it is never
+ *    added to `SettingsPayload` and no public request reads it — but it is
+ *    still read on every staff-facing notification (`services/notify/
+ *    staff-alerts.ts`), which must never fail just because nobody has saved
+ *    this block yet, or because `CALLMEBOT_API_KEY` was unset AFTER a
+ *    `whatsapp`/`both` channel was saved (its schema refuses the stored
+ *    shape in that case too — see `staffAlertsRefusalReason`).
+ *    `resolveStaffAlerts()` falls back to `STAFF_ALERTS_DEFAULTS` — the
+ *    office keeps getting exactly the emails it already gets, which is the
+ *    "nothing changes on deploy" the owner asked for.
  *
  * Do not extend this pattern to any other settings key without a new owner
  * decision.
@@ -51,6 +61,8 @@ import {
   SETTING_KEYS,
   SETTING_SCHEMAS,
   SHOW_TOURS_DEFAULT,
+  staffAlertsSchema,
+  STAFF_ALERTS_DEFAULTS,
   TRANSFER_OPERATIONS_DEFAULTS,
   transferOperationsSchema,
   WHATSAPP_MESSAGE_DEFAULTS,
@@ -95,6 +107,10 @@ export async function readSettings(): Promise<SettingsBlocks> {
     }
     if (key === 'whatsapp_message') {
       blocks[key] = resolveWhatsappMessage(raw[key]);
+      continue;
+    }
+    if (key === 'staff_alerts') {
+      blocks[key] = resolveStaffAlerts(raw[key]);
       continue;
     }
     if (!(key in raw)) {
@@ -377,6 +393,38 @@ export async function readWhatsappMessageSettings(): Promise<SettingsBlocks['wha
   const db = getDb();
   const [row] = await db.select().from(settings).where(eq(settings.key, 'whatsapp_message'));
   return resolveWhatsappMessage(row?.value);
+}
+
+/**
+ * `staff_alerts`, never throwing — the fourth carve-out, see this file's
+ * top-of-file note. Missing row, or a row that fails the schema (including
+ * the `whatsapp`/`both`-needs-a-number-and-a-server-key refusal) -> full
+ * defaults (`channel: 'email'`). Logs exactly one console.warn naming which
+ * case fired, never the raw stored value — same discipline as every other
+ * reader in this file, even though this block holds no guest data: an admin
+ * phone number is still not something a log line should carry.
+ */
+function resolveStaffAlerts(raw: unknown): SettingsBlocks['staff_alerts'] {
+  if (raw === undefined) {
+    console.warn('[settings] staff_alerts row is missing; using defaults (email).');
+    return STAFF_ALERTS_DEFAULTS;
+  }
+  const result = staffAlertsSchema.safeParse(raw);
+  if (result.success) return result.data;
+  console.warn('[settings] staff_alerts value is invalid; using defaults (email).');
+  return STAFF_ALERTS_DEFAULTS;
+}
+
+/**
+ * Just the `staff_alerts` block — read by `services/notify/staff-alerts.ts`
+ * on every staff-facing notification. Never throws (see `resolveStaffAlerts`
+ * above), and deliberately NOT part of `SettingsPayload`: this is admin-only
+ * configuration, not public content.
+ */
+export async function readStaffAlertsSettings(): Promise<SettingsBlocks['staff_alerts']> {
+  const db = getDb();
+  const [row] = await db.select().from(settings).where(eq(settings.key, 'staff_alerts'));
+  return resolveStaffAlerts(row?.value);
 }
 
 // ---------------------------------------------------------------------------

@@ -318,7 +318,7 @@ describe('AdminSettingsPage', () => {
   function mockOwner(extra: Record<string, unknown> = {}) {
     mockTrpc({
       'staffAuth.me': { userId: 1, role: 'owner' },
-      'admin.settings.all': STORED,
+      'admin.settings.all': { settings: STORED, whatsappAlertsReady: true },
       ...extra,
     });
   }
@@ -449,7 +449,7 @@ describe('AdminSettingsPage', () => {
   it('fails CLOSED when content_unverified is missing from the loaded row', async () => {
     const withoutFlag: Record<string, unknown> = { ...STORED };
     delete withoutFlag.content_unverified;
-    mockOwner({ 'admin.settings.all': withoutFlag });
+    mockOwner({ 'admin.settings.all': { settings: withoutFlag, whatsappAlertsReady: true } });
     renderPage();
 
     const details = await openBlock(/content verification/i);
@@ -586,7 +586,10 @@ describe('AdminSettingsPage', () => {
       delete legacyContact.showCallNumbers;
       const posted: unknown[] = [];
       mockOwner({
-        'admin.settings.all': { ...STORED, contact: legacyContact },
+        'admin.settings.all': {
+          settings: { ...STORED, contact: legacyContact },
+          whatsappAlertsReady: true,
+        },
         'admin.settings.write': (input: unknown) => {
           posted.push(input);
           return { ok: true };
@@ -821,10 +824,128 @@ describe('AdminSettingsPage', () => {
     });
   });
 
+  /**
+   * `staff_alerts` (owner decision 2026-11-30) — the "Staff alerts" block's
+   * own bespoke editor. Four claims: the radio choice saves, an empty number
+   * on WhatsApp/Both is refused LOCALLY (no POST at all), the status line
+   * reads the server's `whatsappAlertsReady` boolean, and "Send test
+   * message" calls its own mutation and reports success or failure.
+   */
+  describe('Staff alerts', () => {
+    it('saves the chosen channel and number', async () => {
+      const posted: unknown[] = [];
+      mockOwner({
+        'admin.settings.write': (input: unknown) => {
+          posted.push(input);
+          return { ok: true };
+        },
+      });
+      renderPage();
+
+      const details = await openBlock('Staff alerts');
+      await user.click(within(details).getByRole('radio', { name: 'WhatsApp' }));
+      await user.type(within(details).getByLabelText(/WhatsApp number/i), '+639171234567');
+      await user.click(within(details).getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(posted).toHaveLength(1));
+      expect(posted[0]).toEqual({
+        key: 'staff_alerts',
+        value: { channel: 'whatsapp', whatsappNumber: '+639171234567' },
+      });
+    });
+
+    it('refuses locally — no save — when WhatsApp is chosen with no number', async () => {
+      const posted: unknown[] = [];
+      mockOwner({
+        'admin.settings.write': (input: unknown) => {
+          posted.push(input);
+          return { ok: true };
+        },
+      });
+      renderPage();
+
+      const details = await openBlock('Staff alerts');
+      await user.click(within(details).getByRole('radio', { name: 'Both' }));
+      await user.click(within(details).getByRole('button', { name: 'Save' }));
+
+      expect(within(details).getByText(/A WhatsApp number is required/i)).toBeInTheDocument();
+      expect(posted).toHaveLength(0);
+    });
+
+    it('shows "not configured" when the server has no CallMeBot key', async () => {
+      mockOwner({
+        'admin.settings.all': {
+          settings: {
+            ...STORED,
+            staff_alerts: { channel: 'whatsapp', whatsappNumber: '+639171234567' },
+          },
+          whatsappAlertsReady: false,
+        },
+      });
+      renderPage();
+
+      const details = await openBlock('Staff alerts');
+      expect(
+        within(details).getByText(/not configured \(server key missing\)/i),
+      ).toBeInTheDocument();
+      expect(within(details).getByRole('button', { name: 'Send test message' })).toBeDisabled();
+    });
+
+    it('sends a test message and reports success', async () => {
+      mockOwner({
+        'admin.settings.all': {
+          settings: {
+            ...STORED,
+            staff_alerts: { channel: 'whatsapp', whatsappNumber: '+639171234567' },
+          },
+          whatsappAlertsReady: true,
+        },
+        'admin.settings.sendTestWhatsApp': () => ({ ok: true }),
+      });
+      renderPage();
+
+      const details = await openBlock('Staff alerts');
+      const button = within(details).getByRole('button', { name: 'Send test message' });
+      expect(button).toBeEnabled();
+      await user.click(button);
+
+      expect(await within(details).findByRole('status')).toHaveTextContent('Test message sent');
+    });
+
+    it('reports a refusal when the test message fails', async () => {
+      mockOwner({
+        'admin.settings.all': {
+          settings: {
+            ...STORED,
+            staff_alerts: { channel: 'whatsapp', whatsappNumber: '+639171234567' },
+          },
+          whatsappAlertsReady: true,
+        },
+      });
+      // `SERVICE_UNAVAILABLE` is a 5xx — `describeSettingsError`'s own rule
+      // ("only passes a server sentence through for a refusal under 500")
+      // means this surfaces the local fallback, not the server's wording;
+      // this test pins exactly that, not a parroted server message.
+      mockTrpcError(
+        'admin.settings.sendTestWhatsApp',
+        'SERVICE_UNAVAILABLE',
+        'Could not reach WhatsApp. Check the number and try again in a moment.',
+      );
+      renderPage();
+
+      const details = await openBlock('Staff alerts');
+      await user.click(within(details).getByRole('button', { name: 'Send test message' }));
+
+      expect(await within(details).findByRole('alert')).toHaveTextContent(
+        'Could not send the test message.',
+      );
+    });
+  });
+
   it('gives a dispatcher a denied state rather than nineteen forms', async () => {
     mockTrpc({
       'staffAuth.me': { userId: 2, role: 'dispatcher', mustChangePassword: false },
-      'admin.settings.all': STORED,
+      'admin.settings.all': { settings: STORED, whatsappAlertsReady: true },
     });
     renderPage();
 

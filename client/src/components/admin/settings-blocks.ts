@@ -1,5 +1,5 @@
 /**
- * What each of the twenty-one `settings` blocks looks like on the admin screen,
+ * What each of the twenty-two `settings` blocks looks like on the admin screen,
  * and how its fields convert to and from the stored JSON (Week 7 plan, Task 9).
  *
  * Separate from `AdminSettingsPage.tsx` for two reasons: the page then holds
@@ -92,8 +92,14 @@ export interface BlockSpec {
    * `flag`/`toggle` above: a shape added because the generic machinery
    * cannot express this block, not a second opinion about validity (the one
    * validator stays `SETTING_SCHEMAS.permits` on the server).
+   *
+   * `staffAlerts` (owner decision 2026-11-30) is `staff_alerts`'s own bespoke
+   * shape — a radio choice of channel, a conditional number field, a
+   * server-computed "ready/not configured" status line (never the API key)
+   * and a "Send test message" button, none of which the generic `object`
+   * grid can draw. Drawn by `StaffAlertsBlockEditor` in `AdminSettingsPage.tsx`.
    */
-  shape: 'object' | 'array' | 'flag' | 'toggle' | 'permits';
+  shape: 'object' | 'array' | 'flag' | 'toggle' | 'permits' | 'staffAlerts';
   fields: readonly FieldSpec[];
   /** array only: what one row is called — "Question 2", "Monday". */
   rowName?: (index: number) => string;
@@ -541,6 +547,14 @@ export const BLOCKS: readonly BlockSpec[] = [
     ],
   },
   {
+    key: 'staff_alerts',
+    title: 'Staff alerts',
+    blurb:
+      'Where the office hears about a new trip request, a held booking, and an uploaded receipt — by email, WhatsApp (via CallMeBot), or both.',
+    shape: 'staffAlerts',
+    fields: [],
+  },
+  {
     key: 'legal_privacy',
     title: 'Privacy notice',
     blurb:
@@ -589,7 +603,7 @@ export const GROUPS: readonly GroupSpec[] = [
     id: 'business',
     title: 'Business',
     blurb:
-      'Opening hours, contact details, the bookable date window, whether tours are shown at all, how transfers are run, the permits, and the WhatsApp message.',
+      'Opening hours, contact details, the bookable date window, whether tours are shown at all, how transfers are run, the permits, the WhatsApp message, and the staff alert channel.',
     keys: [
       'business_hours',
       'contact',
@@ -598,6 +612,7 @@ export const GROUPS: readonly GroupSpec[] = [
       'transfer_operations',
       'permits',
       'whatsapp_message',
+      'staff_alerts',
     ],
   },
   {

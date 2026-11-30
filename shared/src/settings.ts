@@ -1,11 +1,15 @@
 /**
- * The twenty-one `settings` keys, and the shape `admin.settings.write` accepts
+ * The twenty-two `settings` keys, and the shape `admin.settings.write` accepts
  * (Week 7 plan, Task 9; BUILD_SPEC §9 "Users, settings"). The eighteenth,
  * `transfer_operations`, arrived with the transfers-launch plan's Task T7. The
  * nineteenth, `show_tours`, arrived with the same plan's Task T15. The
  * twentieth, `signup_coupon`, arrived with the sign-up coupons plan's Task 1B-i.
  * The twenty-first, `whatsapp_message`, arrived with the WhatsApp quote-message
- * plan's Task 1A (2026-11-28).
+ * plan's Task 1A (2026-11-28). The twenty-second, `staff_alerts`, arrived with
+ * the WhatsApp staff-alerts plan (owner decision 2026-11-30) — admin-only
+ * configuration (which channel, which number) for the office's own alerts; it
+ * is never published in the public `SettingsPayload` and the CallMeBot API key
+ * itself never leaves `.env`.
  *
  * **Why the key list lives here as well as in the server.** The per-block Zod
  * schemas are `SETTING_SCHEMAS` in `server/src/content/settings-schema.ts` and
@@ -58,6 +62,7 @@ export const SETTING_KEYS = [
   'legal_terms',
   'signup_coupon',
   'whatsapp_message',
+  'staff_alerts',
 ] as const;
 
 export const settingKeySchema = z.enum(SETTING_KEYS);

@@ -28,22 +28,33 @@
  * (`announcement.isActive: false`, `permits.items[].number: null`) rather
  * than by removing a row.
  */
+import { TRPCError } from '@trpc/server';
 import { settingWriteInput } from '@rg/shared';
-import { readRawSettings } from '../../content/settings';
+import { readRawSettings, readStaffAlertsSettings } from '../../content/settings';
 import { writeSettingBlock } from '../../content/settings-write';
+import { isCallMeBotConfigured, sendStaffWhatsApp } from '../../services/notify/whatsapp-alert';
 import { adminProcedure, router } from '../../trpc';
 
 export const adminSettingsRouter = router({
   /**
-   * Every settings row as stored, keyed by key. The editing screen's one load.
+   * Every settings row as stored, keyed by key, PLUS `whatsappAlertsReady` —
+   * the editing screen's one load.
    *
-   * It returns the blocks RAW — the `announcement` schedule fields and the
-   * `payment_methods` `enabled` flags that the public `settings.get` resolves
-   * away are exactly what an owner is here to edit, so this is not that
-   * payload and must not be confused with it.
+   * `settings` returns the blocks RAW — the `announcement` schedule fields
+   * and the `payment_methods` `enabled` flags that the public `settings.get`
+   * resolves away are exactly what an owner is here to edit, so this is not
+   * that payload and must not be confused with it.
+   *
+   * `whatsappAlertsReady` is a BOOLEAN ONLY — whether `CALLMEBOT_API_KEY` is
+   * set on the server — never the key itself, and never on the public
+   * `settings.get` payload: this is admin-only configuration (owner decision
+   * 2026-11-30). It is what the "Staff alerts" block's status line reads.
    */
-  all: adminProcedure('usersSettings').query((): Promise<Record<string, unknown>> =>
-    readRawSettings(),
+  all: adminProcedure('usersSettings').query(
+    async (): Promise<{ settings: Record<string, unknown>; whatsappAlertsReady: boolean }> => ({
+      settings: await readRawSettings(),
+      whatsappAlertsReady: isCallMeBotConfigured(),
+    }),
   ),
 
   /**
@@ -67,4 +78,44 @@ export const adminSettingsRouter = router({
       );
       return { ok: true as const };
     }),
+
+  /**
+   * "Send test message" (owner decision 2026-11-30) — owner only, same area
+   * as every other settings mutation, and rate-limited at `app.ts`'s
+   * `createStaffWhatsAppTestLimiter()` (a low-volume personal alert needs no
+   * generous budget). Reads the SAVED `staff_alerts.whatsappNumber` — there
+   * is no number on the input, so there is nothing for the client to smuggle
+   * a different number through.
+   *
+   * Refuses, before attempting a send, exactly when the test could not
+   * possibly work: no server key, or no number saved yet. Both messages are
+   * the same ones `staffAlertsRefusalReason` already uses, so the screen
+   * never has two different sentences for the same fact.
+   */
+  sendTestWhatsApp: adminProcedure('usersSettings').mutation(async () => {
+    if (!isCallMeBotConfigured()) {
+      throw new TRPCError({
+        code: 'BAD_REQUEST',
+        message:
+          'WhatsApp alerts need CALLMEBOT_API_KEY set on the server before this can be tested.',
+      });
+    }
+    const block = await readStaffAlertsSettings();
+    const number = block.whatsappNumber.trim();
+    if (number === '') {
+      throw new TRPCError({
+        code: 'BAD_REQUEST',
+        message: 'Add and save a WhatsApp number in Staff alerts first.',
+      });
+    }
+
+    const sent = await sendStaffWhatsApp('TravelSugbo test alert ✅', number);
+    if (!sent) {
+      throw new TRPCError({
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'Could not reach WhatsApp. Check the number and try again in a moment.',
+      });
+    }
+    return { ok: true as const };
+  }),
 });

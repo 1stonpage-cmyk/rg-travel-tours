@@ -1142,7 +1142,7 @@ function SignupCouponsSection() {
           Could not load the sign-up coupon settings. Try again in a moment.
         </p>
       ) : (
-        <SignupCouponSettingsForm stored={settings.data.signup_coupon} />
+        <SignupCouponSettingsForm stored={settings.data.settings.signup_coupon} />
       )}
 
       {subscribers.isPending ? (

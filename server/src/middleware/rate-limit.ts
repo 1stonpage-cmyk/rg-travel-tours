@@ -493,3 +493,23 @@ export function createReceiptUploadLimiter(): RequestHandler {
     legacyHeaders: false,
   });
 }
+
+/**
+ * The "Send test message" button (owner decision 2026-11-30): **3 per IP per
+ * 15 minutes** — a low-volume personal alert that is already owner-only
+ * (`adminProcedure('usersSettings')`); this budget only stops a stuck click
+ * or a script from hammering a free third-party API on the owner's behalf.
+ * Every attempt counts, successes included — the cost being limited is one
+ * outbound request to CallMeBot, and a successful one spends exactly as much
+ * of that budget as a failed one.
+ */
+export const STAFF_WHATSAPP_TEST_WINDOW_MS = 15 * 60_000;
+export const STAFF_WHATSAPP_TEST_MAX = 3;
+export const STAFF_WHATSAPP_TEST_PROCEDURES = ['admin.settings.sendTestWhatsApp'] as const;
+
+export function createStaffWhatsAppTestLimiter(): RequestHandler {
+  return createProcedureRateLimit([...STAFF_WHATSAPP_TEST_PROCEDURES], {
+    windowMs: STAFF_WHATSAPP_TEST_WINDOW_MS,
+    max: STAFF_WHATSAPP_TEST_MAX,
+  });
+}

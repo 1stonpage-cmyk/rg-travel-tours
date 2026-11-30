@@ -7,6 +7,7 @@ import {
   readSettings,
   readRawSettings,
   readShowTours,
+  readStaffAlertsSettings,
   readWhatsappMessageSettings,
   resolvePermits,
   toSettingsPayload,
@@ -16,6 +17,7 @@ import {
 import {
   SETTING_KEYS,
   SETTING_SCHEMAS,
+  STAFF_ALERTS_DEFAULTS,
   TRANSFER_OPERATIONS_DEFAULTS,
   WHATSAPP_MESSAGE_DEFAULTS,
   type SettingsBlocks,
@@ -152,6 +154,11 @@ function validValueFor(key: string): unknown {
       // test reading this value back can tell "the real stored row" apart
       // from "the fallback kicked in").
       return { general: 'Hi! Fixture general message.', withDetails: 'Fixture: {{route}}' };
+    case 'staff_alerts':
+      // Owner decision 2026-11-30. `'email'` is the one channel that is
+      // always valid regardless of CALLMEBOT_API_KEY — see
+      // `staffAlertsRefusalReason`'s own note.
+      return { channel: 'email', whatsappNumber: '' };
     default:
       throw new Error(`no fixture value for "${key}"`);
   }
@@ -933,6 +940,85 @@ describeWithDb('whatsapp_message fallback (Task 1A)', () => {
 
     const payload = await getSettingsPayload(NOW);
     expect(payload.whatsappMessage).toEqual(WHATSAPP_MESSAGE_DEFAULTS);
+    expect(payload.contact.email.length).toBeGreaterThan(0);
+    vi.restoreAllMocks();
+  });
+});
+
+/* =======================================================================
+ * `staff_alerts` fallback (owner decision 2026-11-30). The FOURTH carve-out
+ * — same shape as `whatsapp_message` above: resolved inside `readSettings()`'s
+ * own loop, never thrown on. "Missing block -> defaults (email)" is the
+ * owner's own requirement, so a deployment that has never saved this block
+ * keeps sending exactly the office emails it already sends.
+ * ======================================================================= */
+describeWithDb('staff_alerts fallback (owner decision 2026-11-30)', () => {
+  async function setStaffAlertsRow(value: unknown | undefined) {
+    await getDb().delete(settings).where(eq(settings.key, 'staff_alerts'));
+    if (value !== undefined) {
+      await getDb().insert(settings).values({
+        key: 'staff_alerts',
+        value,
+        updatedAt: new Date(),
+      });
+    }
+  }
+
+  afterAll(async () => {
+    await resetTestDb();
+  });
+
+  it('missing row -> defaults (email), warning once and naming the missing row', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await setStaffAlertsRow(undefined);
+
+    expect(await readStaffAlertsSettings()).toEqual(STAFF_ALERTS_DEFAULTS);
+    expect(warn).toHaveBeenCalledTimes(1);
+    const message = String(warn.mock.calls[0]![0]);
+    expect(message).toMatch(/staff_alerts/);
+    expect(message).toMatch(/missing/i);
+    warn.mockRestore();
+  });
+
+  it('a whatsapp/both row saved while CALLMEBOT_API_KEY was set, read back after the key was unset, falls back to defaults rather than throwing', async () => {
+    // This test environment has no CALLMEBOT_API_KEY — exactly the "the key
+    // was removed after the save" case `content/settings.ts`'s own note
+    // describes. The row below is what a stored row from that moment looks
+    // like; it must not take `settings.get` or any staff alert down.
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await setStaffAlertsRow({ channel: 'whatsapp', whatsappNumber: '+639171234567' });
+
+    expect(await readStaffAlertsSettings()).toEqual(STAFF_ALERTS_DEFAULTS);
+    expect(warn).toHaveBeenCalledTimes(1);
+    const message = String(warn.mock.calls[0]![0]);
+    expect(message).toMatch(/staff_alerts/);
+    expect(message).toMatch(/invalid/i);
+    // Never the phone number.
+    expect(message).not.toContain('639171234567');
+    warn.mockRestore();
+  });
+
+  it('valid email-channel row -> parsed as stored, with no warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const stored = { channel: 'email' as const, whatsappNumber: '' };
+    await setStaffAlertsRow(stored);
+
+    expect(await readStaffAlertsSettings()).toEqual(stored);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('missing row does NOT take settings.get down — the whole payload still resolves', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await setStaffAlertsRow(undefined);
+
+    const blocks = await readSettings();
+    expect(blocks.staff_alerts).toEqual(STAFF_ALERTS_DEFAULTS);
+    expect(blocks.content_unverified).toBeDefined();
+
+    const payload = await getSettingsPayload(NOW);
+    // Admin-only — never published on the public payload.
+    expect(payload).not.toHaveProperty('staffAlerts');
     expect(payload.contact.email.length).toBeGreaterThan(0);
     vi.restoreAllMocks();
   });

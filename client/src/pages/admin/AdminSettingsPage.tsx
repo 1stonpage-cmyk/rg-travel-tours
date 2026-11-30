@@ -1087,6 +1087,165 @@ function AccreditationBlockEditor({ block, stored }: { block: BlockSpec; stored:
   );
 }
 
+const STAFF_ALERT_CHANNEL_OPTIONS = [
+  { value: 'email', label: 'Email' },
+  { value: 'whatsapp', label: 'WhatsApp' },
+  { value: 'both', label: 'Both' },
+] as const;
+
+/**
+ * `staff_alerts` (owner decision 2026-11-30) — where the office hears about
+ * a new trip request, a held booking, and an uploaded receipt.
+ *
+ * Bespoke, same reasoning as every other hand-rolled editor on this screen:
+ * a radio choice of channel, a number field shown only when it matters, a
+ * server-computed "ready/not configured" status line (`whatsappAlertsReady`
+ * — a BOOLEAN from `admin.settings.all`, never the API key itself, which
+ * never leaves `.env`), and a "Send test message" button that is its own
+ * mutation, not part of the Save below. The server re-validates the whole
+ * block on Save regardless (`staffAlertsRefusalReason`) — this screen's own
+ * check merely avoids a round trip for the one case an owner can see coming.
+ */
+function StaffAlertsBlockEditor({
+  block,
+  stored,
+  whatsappAlertsReady,
+}: {
+  block: BlockSpec;
+  stored: unknown;
+  whatsappAlertsReady: boolean;
+}) {
+  const { write, banner, notice, reset } = useSettingsWrite(block);
+  const record = stored && typeof stored === 'object' ? (stored as Record<string, unknown>) : {};
+  const storedChannel = record.channel;
+  const initialChannel =
+    storedChannel === 'whatsapp' || storedChannel === 'both' ? storedChannel : 'email';
+  const initialNumber = typeof record.whatsappNumber === 'string' ? record.whatsappNumber : '';
+
+  const [channel, setChannel] = useState<'email' | 'whatsapp' | 'both'>(initialChannel);
+  const [whatsappNumber, setWhatsappNumber] = useState(initialNumber);
+
+  const needsNumber = channel === 'whatsapp' || channel === 'both';
+  const numberMissing = needsNumber && whatsappNumber.trim() === '';
+  const keyMissing = needsNumber && !whatsappAlertsReady;
+  const hasViolation = numberMissing || keyMissing;
+
+  const [testNotice, setTestNotice] = useState<string | null>(null);
+  const [testBanner, setTestBanner] = useState<string | null>(null);
+  const sendTest = trpc.admin.settings.sendTestWhatsApp.useMutation({
+    onSuccess: () => {
+      setTestBanner(null);
+      setTestNotice('Test message sent — check WhatsApp.');
+    },
+    onError: (error) => {
+      setTestNotice(null);
+      setTestBanner(describeSettingsError(error, 'Could not send the test message.'));
+    },
+  });
+
+  return (
+    <div className="space-y-4">
+      <form
+        className="space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          reset();
+          if (hasViolation) return;
+          write.mutate({
+            key: block.key,
+            value: { channel, whatsappNumber: whatsappNumber.trim() },
+          });
+        }}
+      >
+        <BlockBanners banner={banner} notice={notice} />
+
+        <fieldset className="space-y-2">
+          <legend className="text-brand-ink text-sm font-semibold">Alert channel</legend>
+          <div role="radiogroup" className="flex flex-wrap gap-4">
+            {STAFF_ALERT_CHANNEL_OPTIONS.map((option) => (
+              <label key={option.value} className="text-brand-ink flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name={`${block.key}-channel`}
+                  value={option.value}
+                  checked={channel === option.value}
+                  onChange={() => setChannel(option.value)}
+                  className="tap-target text-brand-blue-600 size-4 accent-current"
+                />
+                {option.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        {needsNumber ? (
+          <div className="space-y-1">
+            <Label htmlFor={`${block.key}-number`}>WhatsApp number (E.164)</Label>
+            <Input
+              id={`${block.key}-number`}
+              value={whatsappNumber}
+              onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                setWhatsappNumber(event.target.value)
+              }
+              placeholder="+639171234567"
+              aria-describedby={`${block.key}-number-hint`}
+            />
+            <p id={`${block.key}-number-hint`} className="text-brand-error text-xs">
+              Uses CallMeBot — activate your number once at callmebot.com; the API key is set on the
+              server.
+            </p>
+            {numberMissing ? (
+              <p role="alert" className={ALERT}>
+                A WhatsApp number is required for the WhatsApp or Both channel.
+              </p>
+            ) : keyMissing ? (
+              <p role="alert" className={ALERT}>
+                WhatsApp alerts: not configured (server key missing). Ask whoever deploys this site
+                to set CALLMEBOT_API_KEY.
+              </p>
+            ) : (
+              <p className={NOTICE}>WhatsApp alerts: ready</p>
+            )}
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" variant="primary-pill" disabled={write.isPending || hasViolation}>
+            {write.isPending ? 'Saving…' : 'Save'}
+          </Button>
+        </div>
+      </form>
+
+      <div className="border-brand-blue-100 space-y-2 border-t pt-4">
+        <p className="text-brand-error text-xs">
+          Sends to the SAVED WhatsApp number — save this block first if you just changed it.
+        </p>
+        {testBanner ? (
+          <p role="alert" className={ALERT}>
+            {testBanner}
+          </p>
+        ) : testNotice ? (
+          <p role="status" className={NOTICE}>
+            {testNotice}
+          </p>
+        ) : null}
+        <Button
+          type="button"
+          variant="secondary-pill"
+          disabled={sendTest.isPending || !whatsappAlertsReady || initialNumber.trim() === ''}
+          onClick={() => {
+            setTestBanner(null);
+            setTestNotice(null);
+            sendTest.mutate();
+          }}
+        >
+          {sendTest.isPending ? 'Sending…' : 'Send test message'}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 /**
  * One block behind a native disclosure.
  *
@@ -1094,7 +1253,16 @@ function AccreditationBlockEditor({ block, stored }: { block: BlockSpec; stored:
  * owner who collapses a section to look at another one does not lose what they
  * typed — and a page of nineteen blocks does not build every input on load.
  */
-function BlockDisclosure({ block, stored }: { block: BlockSpec; stored: unknown }) {
+function BlockDisclosure({
+  block,
+  stored,
+  whatsappAlertsReady,
+}: {
+  block: BlockSpec;
+  stored: unknown;
+  /** Only read by the `staffAlerts` shape — see that editor's own note. */
+  whatsappAlertsReady: boolean;
+}) {
   const [opened, setOpened] = useState(false);
 
   return (
@@ -1116,6 +1284,12 @@ function BlockDisclosure({ block, stored }: { block: BlockSpec; stored: unknown 
             <ArrayBlockEditor block={block} stored={stored} />
           ) : block.shape === 'permits' ? (
             <AccreditationBlockEditor block={block} stored={stored} />
+          ) : block.shape === 'staffAlerts' ? (
+            <StaffAlertsBlockEditor
+              block={block}
+              stored={stored}
+              whatsappAlertsReady={whatsappAlertsReady}
+            />
           ) : (
             <ObjectBlockEditor block={block} stored={stored} />
           )
@@ -1159,7 +1333,8 @@ function SettingsAdmin() {
     return <DeniedState />;
   }
 
-  const stored = all.data;
+  const stored = all.data?.settings;
+  const whatsappAlertsReady = all.data?.whatsappAlertsReady ?? false;
 
   return (
     <div className="flex flex-col gap-6">
@@ -1196,7 +1371,14 @@ function SettingsAdmin() {
               {group.keys.map((key) => {
                 const block = BLOCKS_BY_KEY.get(key);
                 if (!block) return null;
-                return <BlockDisclosure key={key} block={block} stored={stored?.[key]} />;
+                return (
+                  <BlockDisclosure
+                    key={key}
+                    block={block}
+                    stored={stored?.[key]}
+                    whatsappAlertsReady={whatsappAlertsReady}
+                  />
+                );
               })}
             </div>
           </section>

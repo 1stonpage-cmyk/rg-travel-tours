@@ -128,6 +128,23 @@ const schema = z.object({
   /** Never sent to the client, never logged. Required when enabled. */
   TURNSTILE_SECRET_KEY: z.string().optional(),
   /*
+   * Staff WhatsApp alerts (owner decision 2026-11-30) — CallMeBot's free
+   * personal-alert API. Optional, and UNSET IS THE DEFAULT AND THE INTENT,
+   * the same shape `SMS_PROVIDER` already carries: with no key,
+   * `services/notify/whatsapp-alert.ts` logs and sends nothing, and
+   * `staff_alerts.channel` can never be saved as `whatsapp`/`both` without
+   * it (`staffAlertsRefusalReason` in `content/settings-schema.ts`). Never
+   * sent to the client, never logged, never stored in the database.
+   */
+  CALLMEBOT_API_KEY: z.string().optional(),
+  /*
+   * Local QA/testing only — overrides CallMeBot's base URL so a developer
+   * can point it at a throwaway local stub instead of the real third-party
+   * API. Unset in every real deployment; `.env.example` documents it as
+   * such. Never read anywhere except `whatsapp-alert.ts`'s own request.
+   */
+  CALLMEBOT_BASE_URL: z.string().optional(),
+  /*
    * Read here ONLY so the server can refuse to boot with it missing while
    * TURNSTILE_ENABLED=1 (see assertTurnstileConfigured below) — the server
    * itself never calls Cloudflare with this value; the widget script on

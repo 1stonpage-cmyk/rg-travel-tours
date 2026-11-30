@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { SETTING_SCHEMAS, upgradeLegacyPermits } from '../content/settings-schema';
+import {
+  SETTING_SCHEMAS,
+  staffAlertsRefusalReason,
+  upgradeLegacyPermits,
+} from '../content/settings-schema';
 
 describe('settings schemas', () => {
   it('rejects business hours that are not exactly seven days', () => {
@@ -568,7 +572,7 @@ describe('settings schemas', () => {
    * down until the seed runs — `show_tours` being the one exception, since
    * `readSettings()` resolves it through a fallback rather than throwing.
    */
-  it('covers all 21 settings keys — the 15 from the plan, plus booking, payment_qr, transfer_operations, show_tours, signup_coupon and whatsapp_message', () => {
+  it('covers all 22 settings keys — the 15 from the plan, plus booking, payment_qr, transfer_operations, show_tours, signup_coupon, whatsapp_message and staff_alerts', () => {
     const expectedKeys = [
       'content_unverified',
       'site_seo',
@@ -591,7 +595,97 @@ describe('settings schemas', () => {
       'show_tours',
       'signup_coupon',
       'whatsapp_message',
+      'staff_alerts',
     ];
     expect(Object.keys(SETTING_SCHEMAS).sort()).toEqual(expectedKeys.sort());
+  });
+});
+
+/**
+ * `staffAlertsRefusalReason` (owner decision 2026-11-30) — the pure
+ * cross-field check `staffAlertsSchema`'s `superRefine` calls with the real
+ * `env`. Tested directly, same convention
+ * `services/turnstile-guard.ts`'s `assertTurnstileConfigured` test file
+ * documents for exactly this reason: `env.CALLMEBOT_API_KEY` is read once at
+ * import time and cannot be flipped mid-suite, so the env-coupled fact is a
+ * boolean PARAMETER here, never read from `process.env`.
+ */
+describe('staffAlertsRefusalReason', () => {
+  it('the email channel never needs a number or a server key', () => {
+    expect(
+      staffAlertsRefusalReason(
+        { channel: 'email', whatsappNumber: '' },
+        { callmebotKeySet: false },
+      ),
+    ).toBeNull();
+  });
+
+  it('whatsapp/both with no number is refused', () => {
+    expect(
+      staffAlertsRefusalReason(
+        { channel: 'whatsapp', whatsappNumber: '' },
+        { callmebotKeySet: true },
+      ),
+    ).toMatch(/number is required/i);
+    expect(
+      staffAlertsRefusalReason(
+        { channel: 'both', whatsappNumber: '  ' },
+        { callmebotKeySet: true },
+      ),
+    ).toMatch(/number is required/i);
+  });
+
+  it('a number not in E.164 shape is refused', () => {
+    expect(
+      staffAlertsRefusalReason(
+        { channel: 'whatsapp', whatsappNumber: '0917 123 4567' },
+        { callmebotKeySet: true },
+      ),
+    ).toMatch(/E\.164/);
+  });
+
+  it('a well-formed number with no server key is refused, naming CALLMEBOT_API_KEY', () => {
+    expect(
+      staffAlertsRefusalReason(
+        { channel: 'whatsapp', whatsappNumber: '+639171234567' },
+        { callmebotKeySet: false },
+      ),
+    ).toMatch(/CALLMEBOT_API_KEY/);
+  });
+
+  it('a well-formed number with the server key set is accepted', () => {
+    expect(
+      staffAlertsRefusalReason(
+        { channel: 'both', whatsappNumber: '+639171234567' },
+        { callmebotKeySet: true },
+      ),
+    ).toBeNull();
+  });
+});
+
+describe('SETTING_SCHEMAS.staff_alerts', () => {
+  it('parses the default shape', () => {
+    expect(
+      SETTING_SCHEMAS.staff_alerts.safeParse({ channel: 'email', whatsappNumber: '' }).success,
+    ).toBe(true);
+  });
+
+  it('refuses whatsapp/both with no number, through the real schema (no CALLMEBOT_API_KEY in this test env)', () => {
+    const result = SETTING_SCHEMAS.staff_alerts.safeParse({
+      channel: 'whatsapp',
+      whatsappNumber: '',
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it('refuses whatsapp/both with a well-formed number too — this test suite has no CALLMEBOT_API_KEY', () => {
+    const result = SETTING_SCHEMAS.staff_alerts.safeParse({
+      channel: 'whatsapp',
+      whatsappNumber: '+639171234567',
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toMatch(/CALLMEBOT_API_KEY/);
+    }
   });
 });

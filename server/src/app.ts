@@ -21,6 +21,7 @@ import {
   createReviewVoteLimiter,
   createStaffLoginLimiter,
   createStaffPasswordResetLimiter,
+  createStaffWhatsAppTestLimiter,
 } from './middleware/rate-limit';
 import { robotsHeader } from './middleware/robots-header';
 import { appRouter } from './routers/_app';
@@ -237,6 +238,15 @@ export function createApp(
    */
   app.use('/trpc', createReviewSubmitLimiter());
   app.use('/trpc', createReviewVoteLimiter());
+
+  /*
+   * Staff WhatsApp alerts' "Send test message" button (owner decision
+   * 2026-11-30): 3 per IP per 15 minutes on `admin.settings.sendTestWhatsApp`.
+   * Mounted WITH the route it guards, same discipline as the two limiters
+   * immediately above — see `middleware/rate-limit.ts` for why a
+   * procedure-scoped limiter aimed at a guessed name fails open.
+   */
+  app.use('/trpc', createStaffWhatsAppTestLimiter());
 
   /*
    * Cookies, then the context factory that reads them (Week 4, Task 1).

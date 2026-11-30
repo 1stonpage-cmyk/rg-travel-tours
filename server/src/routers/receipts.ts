@@ -76,8 +76,12 @@ import { ROLE_MATRIX } from '../middleware/require-role';
 import { SESSION_COOKIE_BY_SUBJECT } from '../middleware/session-cookie';
 import { createReceiptUploadLimiter } from '../middleware/rate-limit';
 import { notify } from '../services/notify';
+import { sendStaffAlert } from '../services/notify/staff-alerts';
 import { ReceiptLimitReachedError, ReceiptNotAcceptedError } from '../services/payments/errors';
-import { recordManualReceipt } from '../services/payments/manual-receipt';
+import {
+  recordManualReceipt,
+  type RecordManualReceiptResult,
+} from '../services/payments/manual-receipt';
 import { readSession } from '../services/sessions';
 import {
   ALLOWED_RECEIPT_TYPES,
@@ -181,8 +185,9 @@ export function createReceiptRouter(): Router {
         throw error;
       }
 
+      let recorded: RecordManualReceiptResult;
       try {
-        await recordManualReceipt({
+        recorded = await recordManualReceipt({
           bookingId,
           method: meta.data.method,
           txnRef: meta.data.txnRef,
@@ -212,7 +217,7 @@ export function createReceiptRouter(): Router {
        * cannot throw. A mail server that is down must not turn a recorded
        * receipt into an error the guest sees.
        */
-      await sendReceiptNotices(bookingId);
+      await sendReceiptNotices(bookingId, recorded.amountCentavos);
 
       return res.status(200).json({ ok: true, status: 'pending_verification' });
     },
@@ -322,7 +327,7 @@ export function createReceiptRouter(): Router {
  * the READ before it can — and a database hiccup while fetching a tour
  * title must not fail an upload that is already committed.
  */
-async function sendReceiptNotices(bookingId: number): Promise<void> {
+async function sendReceiptNotices(bookingId: number, receiptAmountCentavos: number): Promise<void> {
   try {
     const [row] = await getDb()
       .select({
@@ -362,12 +367,24 @@ async function sendReceiptNotices(bookingId: number): Promise<void> {
       paidCentavos: row.paidCentavos,
     };
 
+    // The guest's own "we have it" email — untouched, always sent.
     await notify('receipt_received', { ...payload, to: row.leadEmail });
 
-    const contact = await readSettingBlock('contact');
-    if (contact.email) {
-      await notify('admin_receipt_to_verify', { ...payload, to: contact.email });
-    }
+    // The office's "there is one to verify" — now routed through
+    // `sendStaffAlert()` (owner decision 2026-11-30): email, WhatsApp, or
+    // both, per `settings.staff_alerts`. Default channel is `'email'`, so a
+    // deployment with no `staff_alerts` row sends exactly this email —
+    // nothing changes.
+    await sendStaffAlert({
+      kind: 'receipt_uploaded',
+      ref: row.ref,
+      amountCentavos: receiptAmountCentavos,
+      sendEmail: async () => {
+        const contact = await readSettingBlock('contact');
+        if (!contact.email) return;
+        await notify('admin_receipt_to_verify', { ...payload, to: contact.email });
+      },
+    });
   } catch (error) {
     const kind = error instanceof Error ? error.name : typeof error;
     console.error(`[receipts] could not send the receipt notices for booking (${kind})`);

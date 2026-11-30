@@ -11,6 +11,7 @@
  */
 import { z } from 'zod';
 import { BUILTIN_PERMITS } from '@rg/shared';
+import { env } from '../env';
 
 /** `HH:MM`, 24-hour, zero-padded. `'7am'` must fail. */
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
@@ -614,6 +615,81 @@ export const WHATSAPP_MESSAGE_DEFAULTS: z.infer<typeof whatsappMessageSchema> = 
     'Please confirm the price and pickup details.',
 };
 
+/**
+ * Staff WhatsApp alerts (owner decision 2026-11-30) — admin-only, never
+ * published to the public `SettingsPayload`. The channel decides where the
+ * office hears about a new trip request, a held booking and an uploaded
+ * receipt; `whatsappNumber` is E.164 digits, e.g. `+639171234567`.
+ *
+ * **Not a second place money or auth lives** — this is purely "which pipe
+ * carries a staff notification", so it needs no new `ROLE_MATRIX` area
+ * (owner-only `usersSettings`, same as every other settings block) and no
+ * schema change outside this one JSON block.
+ */
+export const STAFF_ALERT_CHANNELS = ['email', 'whatsapp', 'both'] as const;
+
+const E164_PATTERN = /^\+[1-9]\d{6,14}$/;
+
+/**
+ * The cross-field refusal, as a PURE function — mirrors
+ * `services/turnstile-guard.ts`'s `assertTurnstileConfigured`, this
+ * project's own convention for "extract a pure function rather than test a
+ * module's own env-coupled behaviour". `callmebotKeySet` is a boolean, not
+ * the key itself: this function (and therefore the schema below) never sees
+ * the actual secret, and a test drives every branch with no `process.env`
+ * mutation at all.
+ *
+ * `channel: 'email'` needs neither a number nor the server key — that is the
+ * "nothing changes on deploy" default, and the one branch that always saves.
+ */
+export function staffAlertsRefusalReason(
+  value: { channel: string; whatsappNumber: string },
+  opts: { callmebotKeySet: boolean },
+): string | null {
+  if (value.channel === 'email') return null;
+
+  const number = value.whatsappNumber.trim();
+  if (number === '') {
+    return 'A WhatsApp number is required for the WhatsApp or Both channel.';
+  }
+  if (!E164_PATTERN.test(number)) {
+    return 'The WhatsApp number must be in E.164 format, e.g. +639171234567.';
+  }
+  if (!opts.callmebotKeySet) {
+    return 'WhatsApp alerts need CALLMEBOT_API_KEY set on the server before this channel can be selected.';
+  }
+  return null;
+}
+
+export const staffAlertsSchema = z
+  .object({
+    channel: z.enum(STAFF_ALERT_CHANNELS),
+    whatsappNumber: z.string(),
+  })
+  .superRefine((value, ctx) => {
+    const reason = staffAlertsRefusalReason(value, {
+      callmebotKeySet: Boolean(env.CALLMEBOT_API_KEY?.trim()),
+    });
+    if (reason) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: reason, path: ['channel'] });
+    }
+  });
+
+/**
+ * Fallback for `staff_alerts` when its row is missing or malformed — the
+ * fourth narrow carve-out, see `content/settings.ts`'s top-of-file note.
+ * "Missing block -> default email" (owner spec): the office keeps getting
+ * exactly the emails it already gets today, until someone opens Settings and
+ * turns WhatsApp on.
+ */
+export const STAFF_ALERTS_DEFAULTS: {
+  channel: 'email' | 'whatsapp' | 'both';
+  whatsappNumber: string;
+} = {
+  channel: 'email',
+  whatsappNumber: '',
+};
+
 export const SETTING_SCHEMAS = {
   content_unverified: z.boolean(),
   site_seo: siteSeoSchema,
@@ -636,6 +712,7 @@ export const SETTING_SCHEMAS = {
   legal_terms: legalDocSchema,
   signup_coupon: signupCouponSchema,
   whatsapp_message: whatsappMessageSchema,
+  staff_alerts: staffAlertsSchema,
 } satisfies Record<string, z.ZodType>;
 
 export type SettingKey = keyof typeof SETTING_SCHEMAS;

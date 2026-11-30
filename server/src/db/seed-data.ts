@@ -25,7 +25,11 @@
  * Permit numbers are null: never invent an accreditation number.
  */
 import type { TransferPlaceType } from '@rg/shared';
-import { BUILTIN_PERMITS, WHATSAPP_MESSAGE_DEFAULTS } from '../content/settings-schema';
+import {
+  BUILTIN_PERMITS,
+  STAFF_ALERTS_DEFAULTS,
+  WHATSAPP_MESSAGE_DEFAULTS,
+} from '../content/settings-schema';
 import type { SettingsBlocks } from '../content/settings-schema';
 
 const placeholderImage = (slug: string) => `/placeholders/${slug}.svg`;
@@ -891,6 +895,14 @@ This placeholder will be replaced with reviewed terms before launch.`,
    * Settings screen keeps their own wording.
    */
   whatsapp_message: WHATSAPP_MESSAGE_DEFAULTS,
+
+  /**
+   * Staff WhatsApp alerts (owner decision 2026-11-30). `STAFF_ALERTS_DEFAULTS`
+   * lives in `settings-schema.ts` for the same reason `WHATSAPP_MESSAGE_DEFAULTS`
+   * does — `resolveStaffAlerts()` falls back to the same constant, one set of
+   * defaults rather than two. Insert-only like every other `seedBase` row.
+   */
+  staff_alerts: STAFF_ALERTS_DEFAULTS,
 };
 
 // ---------------------------------------------------------------------------

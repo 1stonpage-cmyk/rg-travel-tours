@@ -182,9 +182,9 @@ afterAll(async () => {
  *
  * No database — a pure test, outside `describeWithDb`.
  */
-it('offers the shared key list and the server schemas the SAME twenty-one keys', () => {
+it('offers the shared key list and the server schemas the SAME twenty-two keys', () => {
   expect([...SHARED_SETTING_KEYS].sort()).toEqual([...SETTING_KEYS].sort());
-  expect(SHARED_SETTING_KEYS).toHaveLength(21);
+  expect(SHARED_SETTING_KEYS).toHaveLength(22);
 });
 
 describeWithDb('admin.settings', () => {
@@ -272,10 +272,12 @@ describeWithDb('admin.settings', () => {
   });
 
   /** The raw blocks, as stored — the shape the editing screen loads. */
-  it('returns every settings key from admin.settings.all', async () => {
+  it('returns every settings key from admin.settings.all, plus whatsappAlertsReady', async () => {
     const all = await ownerApi().admin.settings.all();
-    expect(Object.keys(all).sort()).toEqual([...SETTING_KEYS].sort());
-    expect(typeof all.content_unverified).toBe('boolean');
+    expect(Object.keys(all.settings).sort()).toEqual([...SETTING_KEYS].sort());
+    expect(typeof all.settings.content_unverified).toBe('boolean');
+    // No CALLMEBOT_API_KEY in the test environment — never configured, never read as true.
+    expect(all.whatsappAlertsReady).toBe(false);
   });
 
   /* ------------------------------------------------------------------ *

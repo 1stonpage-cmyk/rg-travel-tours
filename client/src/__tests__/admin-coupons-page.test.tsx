@@ -167,7 +167,10 @@ function renderPage(extra: Record<string, unknown> = {}) {
     'admin.coupons.list': [PERCENT_COUPON, FIXED_COUPON],
     // Every render exercises the "Sign-up coupons" section too (Task 1C),
     // so it needs sensible defaults a test can override.
-    'admin.settings.all': { signup_coupon: SIGNUP_COUPON_SETTING },
+    'admin.settings.all': {
+      settings: { signup_coupon: SIGNUP_COUPON_SETTING },
+      whatsappAlertsReady: false,
+    },
     'admin.newsletter.list': [],
     ...extra,
   });
