@@ -9,6 +9,9 @@
  * `direction: 'reverse'` on hold, the single most important correctness
  * point of this rebuild.
  */
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { seatCapMessage, type TransferRoutePublicRow } from '@rg/shared';
@@ -1701,5 +1704,181 @@ describe('TransferBookingPage — hold_created analytics (Task 12, review fix)',
       .mock.calls.filter(([name]) => name === 'hold_created');
     expect(holdCreatedCalls).toHaveLength(1);
     expect(holdCreatedCalls[0]?.[1]).toEqual({ ref: HOLD_RESULT.ref });
+  });
+});
+
+/**
+ * "Prefer to chat? Ask on WhatsApp" — full-details fix (BUG live
+ * 2026-12-01). The link must build its text ONLY through
+ * `buildWithDetailsMessage` + `settings.whatsappMessage.withDetails` — never
+ * a hardcoded fallback — and must pass every known detail, read at the
+ * moment of the click (uncontrolled inputs included).
+ */
+describe('TransferBookingPage — "Ask on WhatsApp" builds the full-details message', () => {
+  /** A template exercising every token the live admin template carries, in a recognisable order. */
+  const FULL_TEMPLATE =
+    "Hi! I'd like a quote for a transfer.\n\n" +
+    'Route: {{route}}\nPassengers: {{passengers}}\nTrip type: {{trip}}\nPickup: {{pickup}}\n' +
+    'Drop-off: {{dropoff}}\nTravel date: {{date}}\nVehicle: {{vehicle}}\nBags: {{bags}}\n' +
+    'Flight: {{flight}}\n\nPlease send pricing.';
+
+  function settingsWithTemplate(withDetails: string) {
+    return {
+      ...SETTINGS_FIXTURE,
+      whatsappMessage: { ...SETTINGS_FIXTURE.whatsappMessage, withDetails },
+    };
+  }
+
+  /** Reads the link's wa.me `text=` param, decoded — clicking first, since the href is refreshed onClick. */
+  function askOnWhatsappText(): string {
+    const link = screen.getByRole('link', { name: /ask on whatsapp/i });
+    fireEvent.click(link);
+    const href = link.getAttribute('href') ?? '';
+    const url = new URL(href);
+    return decodeURIComponent(url.searchParams.get('text') ?? '');
+  }
+
+  async function fillFullForm(user: ReturnType<typeof userEvent.setup>) {
+    await selectTypeAndRoute(user);
+    const vanRadio = await screen.findByRole('radio', { name: /^van/i });
+    await waitFor(() => expect(vanRadio).not.toBeDisabled());
+    await user.click(vanRadio);
+
+    const form = await screen.findByRole('form', { name: /transfer booking form/i });
+    fireEvent.change(within(form).getByLabelText(/pickup date/i), {
+      target: { value: '2026-12-15' },
+    });
+    fireEvent.change(within(form).getByLabelText(/pickup time/i), {
+      target: { value: '08:30' },
+    });
+    fireEvent.change(within(form).getByLabelText(/^passengers$/i), { target: { value: '2' } });
+    fireEvent.change(within(form).getByLabelText(/luggage \(bags\)/i), { target: { value: '1' } });
+    await user.type(within(form).getByLabelText(/pickup location/i), 'Terminal 2 arrivals');
+    await user.type(within(form).getByLabelText(/drop-off address/i), 'SM Seaside, Cebu City');
+    await user.type(within(form).getByLabelText(/^flight number$/i), 'PR123');
+    await user.type(within(form).getByLabelText(/^airline$/i), 'Philippine Airlines');
+    return form;
+  }
+
+  it('contains every template line, in template order, filled with every known detail', async () => {
+    mockTrpc({
+      'transferRoutes.list': [MACTAN],
+      'checkout.quoteTransfer': quoteByVehicleTypeId,
+      'settings.get': settingsWithTemplate(FULL_TEMPLATE),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await fillFullForm(user);
+
+    const text = askOnWhatsappText();
+    expect(text).toBe(
+      "Hi! I'd like a quote for a transfer.\n\n" +
+        'Route: Mactan-Cebu International Airport → Moalboal\n' +
+        'Passengers: 2\n' +
+        'Trip type: Airport transfer\n' +
+        'Pickup: Terminal 2 arrivals\n' +
+        'Drop-off: SM Seaside, Cebu City\n' +
+        'Travel date: 15 Dec 2026, 08:30\n' +
+        'Vehicle: Van (also send SUV price)\n' +
+        'Bags: 1\n' +
+        'Flight: PR123 (Philippine Airlines)\n\n' +
+        'Please send pricing.',
+    );
+  });
+
+  it('drops a line whose token is still genuinely empty, rather than sending it blank', async () => {
+    mockTrpc({
+      'transferRoutes.list': [MACTAN],
+      'checkout.quoteTransfer': quoteByVehicleTypeId,
+      'settings.get': settingsWithTemplate(FULL_TEMPLATE),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    /*
+     * Type and route only. `{{pickup}}`/`{{dropoff}}` fall back to the
+     * route's own places (never empty once a route is picked — see the
+     * dedicated fallback test below), so the genuinely-empty tokens at this
+     * point are date (no date/time typed) and flight (no flight
+     * number/airline typed).
+     */
+    await selectTypeAndRoute(user);
+    const vanRadio = await screen.findByRole('radio', { name: /^van/i });
+    await waitFor(() => expect(vanRadio).not.toBeDisabled());
+    await user.click(vanRadio);
+
+    const text = askOnWhatsappText();
+    expect(text).not.toContain('Travel date:');
+    expect(text).not.toContain('Flight:');
+    // What IS known at this point still renders.
+    expect(text).toContain('Route: Mactan-Cebu International Airport → Moalboal');
+    expect(text).toContain('Trip type: Airport transfer');
+    expect(text).toContain('Pickup: Mactan-Cebu International Airport');
+    expect(text).toContain('Drop-off: Moalboal');
+    expect(text).toContain('Vehicle: Van (also send SUV price)');
+  });
+
+  /**
+   * [can-fail check] proves the test above is not vacuous: a composer that
+   * forgot to drop empty-token lines would leave "Flight: " (a literal,
+   * blank-valued line) in the text.
+   */
+  it('[can-fail check] "Flight: " (blank) never appears when no flight details are typed', async () => {
+    mockTrpc({
+      'transferRoutes.list': [MACTAN],
+      'checkout.quoteTransfer': quoteByVehicleTypeId,
+      'settings.get': settingsWithTemplate(FULL_TEMPLATE),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await selectTypeAndRoute(user);
+    const vanRadio = await screen.findByRole('radio', { name: /^van/i });
+    await waitFor(() => expect(vanRadio).not.toBeDisabled());
+    await user.click(vanRadio);
+
+    expect(askOnWhatsappText()).not.toContain('Flight: \n');
+  });
+
+  it('uses settings.whatsappMessage.withDetails — changing the template changes the output', async () => {
+    mockTrpc({
+      'transferRoutes.list': [MACTAN],
+      'checkout.quoteTransfer': quoteByVehicleTypeId,
+      'settings.get': settingsWithTemplate(
+        'DIFFERENT WORDING — Pax {{passengers}}, going {{route}}.',
+      ),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await fillFullForm(user);
+
+    const text = askOnWhatsappText();
+    expect(text).toBe(
+      'DIFFERENT WORDING — Pax 2, going Mactan-Cebu International Airport → Moalboal.',
+    );
+    expect(text).not.toContain('Please send pricing.');
+  });
+
+  it('falls back to the route’s own places for pickup/drop-off when the guest has not typed them', async () => {
+    mockTrpc({
+      'transferRoutes.list': [MACTAN],
+      'checkout.quoteTransfer': quoteByVehicleTypeId,
+      'settings.get': settingsWithTemplate('Pickup: {{pickup}}\nDrop-off: {{dropoff}}'),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await selectTypeAndRoute(user);
+    const vanRadio = await screen.findByRole('radio', { name: /^van/i });
+    await waitFor(() => expect(vanRadio).not.toBeDisabled());
+    await user.click(vanRadio);
+
+    expect(askOnWhatsappText()).toBe(
+      'Pickup: Mactan-Cebu International Airport\nDrop-off: Moalboal',
+    );
+  });
+
+  /** CLAUDE.md "Content tokens": no second, hardcoded copy of the message text may exist. */
+  it('no hard-coded legacy quote-message string remains in source', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(resolve(here, '../pages/public/TransferBookingPage.tsx'), 'utf-8');
+    expect(source).not.toContain('also send me the price');
   });
 });

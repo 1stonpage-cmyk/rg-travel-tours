@@ -215,6 +215,29 @@ function optionalField(data: FormData, name: string): string | undefined {
 }
 
 /**
+ * The `{{date}}` token's own format for the "Ask on WhatsApp" link —
+ * "7 Dec 2026, 10:00" (BUG live 2026-12-01). `dateStr` is the native
+ * `<input type="date">` value (`YYYY-MM-DD`); `timeStr` is `<input
+ * type="time">`'s (`HH:MM`), omitted from the result when not yet set. Pure
+ * — no clock read, no timezone conversion: a civil date typed on screen is
+ * rendered as the same civil date, never shifted by the guest's own
+ * timezone offset (constructing with UTC parts and formatting in UTC is
+ * what keeps `Date`'s own local-time parsing out of this).
+ */
+function formatWhatsappDate(dateStr: string, timeStr: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  if (!match) return '';
+  const [, year, month, day] = match;
+  const datePart = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))));
+  return timeStr === '' ? datePart : `${datePart}, ${timeStr}`;
+}
+
+/**
  * Every top-level field name `createHoldTransferInput` can name, mirroring
  * `CheckoutPage.tsx`'s `PLACED_HOLD_FIELDS`. Every field here genuinely has
  * a box on screen (the pickers take `productType`/`routeId`/`direction`/
@@ -946,41 +969,78 @@ export default function TransferBookingPage() {
     routeId !== null ? { routeId, direction } : null;
 
   /*
-   * "Prefer to chat? Ask on WhatsApp" (owner spec, 2026-11-28, Task 1C) —
-   * filled in from whatever the guest has typed so far. `pax`/`luggageCount`/
-   * `productType`/`routeId`/`direction`/`vehicleTypeId` are all page-level
-   * React state already; `date` and `pickup` live as plain uncontrolled
-   * inputs inside `TransferGuestDetailsForm` (no second source of truth
-   * added here just for this link), so `formRef` reads them straight off the
-   * DOM at the moment the token values are built.
+   * "Prefer to chat? Ask on WhatsApp" (owner spec, 2026-11-28, Task 1C;
+   * full-details fix, BUG live 2026-12-01). Filled in from whatever the
+   * guest has typed so far. `pax`/`luggageCount`/`productType`/`routeId`/
+   * `direction`/`vehicleTypeId` are all page-level React state already;
+   * everything else (`date`, `pickupTime`, `pickup`, `dropoffAddress`,
+   * `flightNumber`, `airline`, `ferryVesselName`, `ferryArrivalTime`) lives
+   * as plain uncontrolled inputs inside `TransferGuestDetailsForm` (no
+   * second source of truth added here just for this link), so `formRef`
+   * reads them straight off the DOM at the moment the token values are
+   * built — including a click-time refresh (below), so a value typed after
+   * the last render still makes it in.
    */
   const formRef = useRef<HTMLFormElement>(null);
   const settingsQuery = trpc.settings.get.useQuery();
 
   function whatsappTokenValues() {
     const data = formRef.current ? new FormData(formRef.current) : null;
-    const routeName =
+    const read = (name: string) => String(data?.get(name) ?? '').trim();
+
+    const fromPlaceName =
       selectedRoute && direction === 'forward'
-        ? `${selectedRoute.fromPlace.name} to ${selectedRoute.toPlace.name}`
-        : selectedRoute
-          ? `${selectedRoute.toPlace.name} to ${selectedRoute.fromPlace.name}`
-          : '';
+        ? selectedRoute.fromPlace.name
+        : (selectedRoute?.toPlace.name ?? '');
+    const toPlaceName =
+      selectedRoute && direction === 'forward'
+        ? selectedRoute.toPlace.name
+        : (selectedRoute?.fromPlace.name ?? '');
+    const routeName = selectedRoute ? `${fromPlaceName} → ${toPlaceName}` : '';
+
     const otherVehicles = vehicleOptions
       .filter((option) => option.vehicleTypeId !== vehicleTypeId)
       .map((option) => option.vehicleTypeName);
     const vehicleValue = selectedOption
       ? otherVehicles.length > 0
-        ? `${selectedOption.vehicleTypeName} (also send me the price for ${otherVehicles.join(' and ')})`
+        ? `${selectedOption.vehicleTypeName} (also send ${otherVehicles.join(' and ')} price)`
         : selectedOption.vehicleTypeName
       : '';
+
+    // Pier ferry details (when set) ride on the pickup line, not a token of
+    // their own — there is no `{{ferry}}` in `WHATSAPP_MESSAGE_TOKENS`.
+    const ferryVesselName = read('ferryVesselName');
+    const ferryArrivalTime = read('ferryArrivalTime');
+    const ferryBits = [ferryVesselName, ferryArrivalTime ? `arriving ${ferryArrivalTime}` : '']
+      .filter((bit) => bit !== '')
+      .join(', ');
+    const pickupBase = read('pickup') || fromPlaceName;
+    const pickupValue =
+      ferryBits === ''
+        ? pickupBase
+        : pickupBase === ''
+          ? ferryBits
+          : `${pickupBase} (${ferryBits})`;
+
+    const dropoffValue = read('dropoffAddress') || toPlaceName;
+
+    const flightNumber = read('flightNumber');
+    const airline = read('airline');
+    const flightValue =
+      flightNumber !== '' && airline !== ''
+        ? `${flightNumber} (${airline})`
+        : flightNumber || airline;
+
     return {
       route: routeName,
       trip: productType ? TRANSFER_PRODUCT_TYPE_LABELS[productType] : '',
-      date: String(data?.get('date') ?? ''),
+      date: formatWhatsappDate(read('date'), read('pickupTime')),
       passengers: vehiclePricingEnabled ? String(pax) : '',
       bags: vehiclePricingEnabled ? String(luggageCount) : '',
       vehicle: vehicleValue,
-      pickup: String(data?.get('pickup') ?? ''),
+      pickup: pickupValue,
+      dropoff: dropoffValue,
+      flight: flightValue,
     };
   }
 
