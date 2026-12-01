@@ -9,6 +9,7 @@ export * from './driver';
 export * from './money';
 export * from './packages-admin';
 export * from './portal';
+export * from './quote-popup';
 export * from './receipts';
 export * from './reports';
 export * from './review';

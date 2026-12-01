@@ -787,7 +787,10 @@ describe('FloatingWhatsApp — attention pulse and "Chat with us" peek fire once
   // jsdom has no IntersectionObserver by default, so both the desktop bubble
   // and the mobile bar render in their default-visible state — exactly the
   // condition under which the pulse is eligible to play at all.
-  const whatsappLinks = () => screen.getAllByRole('link', { name: /chat with us on whatsapp/i });
+  // "Get a fixed quote" popup (owner decision 2026-12-01): the control is
+  // now a `<button>` that opens the popup, not an `<a>` that navigates
+  // straight to wa.me — same accessible name, different role.
+  const whatsappLinks = () => screen.getAllByRole('button', { name: /chat with us on whatsapp/i });
 
   it('applies .attention-pulse to the WhatsApp control on a fresh session', () => {
     renderBubble();
@@ -879,13 +882,14 @@ describe('Mobile bottom bar — "Book a tour" + WhatsApp (spec task 2.9B)', () =
     const bookLink = await screen.findByRole('link', { name: /book a tour/i });
     expect(bookLink).toHaveAttribute('href', '/tours');
 
-    const chatLinks = screen.getAllByRole('link', { name: /chat with us on whatsapp/i });
-    expect(chatLinks.length).toBeGreaterThan(0);
-    for (const link of chatLinks) {
+    // "Get a fixed quote" popup (owner decision 2026-12-01): now a
+    // `<button>` that opens the popup, not an `<a href="wa.me/...">`.
+    const chatButtons = screen.getAllByRole('button', { name: /chat with us on whatsapp/i });
+    expect(chatButtons.length).toBeGreaterThan(0);
+    for (const button of chatButtons) {
       // Icon-only: the accessible name comes entirely from aria-label, not
-      // from any visible text inside the link itself.
-      expect(link).toHaveAttribute('href', expect.stringContaining('wa.me'));
-      expect(link.textContent).toBe('');
+      // from any visible text inside the button itself.
+      expect(button.textContent).toBe('');
     }
   });
 

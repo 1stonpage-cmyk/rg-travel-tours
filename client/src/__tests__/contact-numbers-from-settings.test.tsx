@@ -11,7 +11,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
@@ -41,7 +41,14 @@ function decideConsent() {
 }
 
 describe('WhatsApp links use whatever settings.contact.whatsapp currently says', () => {
-  it('FloatingWhatsApp builds its wa.me href from a changed whatsapp number', async () => {
+  /**
+   * "Get a fixed quote" popup (owner decision 2026-12-01): the floating
+   * control now OPENS the popup rather than carrying a `wa.me` href
+   * itself. The behaviour this test pins — a changed `settings.contact.
+   * whatsapp` reaching the real wa.me link — moved to the popup's own
+   * "Just chat" link, which is built from the identical settings payload.
+   */
+  it('the popup’s "Just chat" link builds its wa.me href from a changed whatsapp number', async () => {
     decideConsent();
     mockTrpc({
       'settings.get': {
@@ -51,14 +58,13 @@ describe('WhatsApp links use whatever settings.contact.whatsapp currently says',
     });
     renderWithTrpc(<FloatingWhatsApp />);
 
-    const links = await screen.findAllByRole('link', { name: 'Chat with us on WhatsApp' });
-    expect(links.length).toBeGreaterThan(0);
-    // The link is on screen before `settings.get` resolves too (with no
-    // number yet) — wait for the real href, not just the element's presence.
+    const buttons = await screen.findAllByRole('button', { name: 'Chat with us on WhatsApp' });
+    expect(buttons.length).toBeGreaterThan(0);
+    fireEvent.click(buttons[0]!);
+
+    const justChat = await screen.findByRole('link', { name: 'Just chat' });
     await waitFor(() => {
-      for (const link of links) {
-        expect(link).toHaveAttribute('href', expect.stringContaining('wa.me/639998887777'));
-      }
+      expect(justChat).toHaveAttribute('href', expect.stringContaining('wa.me/639998887777'));
     });
     localStorage.removeItem(CONSENT_STORAGE_KEY);
   });

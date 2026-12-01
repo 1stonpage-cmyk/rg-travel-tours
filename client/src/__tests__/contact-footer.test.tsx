@@ -102,7 +102,9 @@ describe('open/closed state', () => {
     expect(contactSection, 'ContactSection did not render its #contact section').toBeTruthy();
     expect(within(contactSection as HTMLElement).getAllByText(OPEN_MESSAGE)).toHaveLength(1);
 
-    const whatsappControls = screen.getAllByRole('link', { name: 'Chat with us on WhatsApp' });
+    // "Get a fixed quote" popup (owner decision 2026-12-01): FloatingWhatsApp's
+    // controls are now `<button>`s that open the popup, not `<a>`s.
+    const whatsappControls = screen.getAllByRole('button', { name: 'Chat with us on WhatsApp' });
     expect(whatsappControls.length).toBeGreaterThan(0);
     for (const control of whatsappControls) {
       // The status chip is a sibling of the link inside the control's own

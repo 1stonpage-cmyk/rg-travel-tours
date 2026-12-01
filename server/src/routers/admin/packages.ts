@@ -50,6 +50,7 @@ import {
   packageActiveInput,
   packageCreateInput,
   packageUpdateInput,
+  parseQuotePopupMessage,
   type InquiryAdminRow,
   type PackageAdminRow,
   type PackagePricingMode,
@@ -479,24 +480,35 @@ export const adminInquiriesRouter = router({
           .from(inquiries);
 
         return {
-          items: rows.map((row) => ({
-            id: row.id,
-            type: row.type,
-            status: row.status,
-            packageId: row.packageId,
-            packageTitle: row.packageTitle,
-            name: row.name,
-            email: row.email,
-            phone: row.phone,
-            message: row.message,
-            requestedDate: row.requestedDate,
-            pax: row.pax,
-            routeDescription: row.routeDescription,
-            convertedBookingId: row.convertedBookingId,
-            convertedBookingRef: row.convertedBookingRef,
-            // UTC instants out as UTC instants: the SCREEN converts to Manila.
-            createdAt: row.createdAt.toISOString(),
-          })),
+          items: rows.map((row) => {
+            // "Get a fixed quote" popup (owner decision 2026-12-01): the
+            // source+channel live inside `message`'s own sentinel — there is
+            // no column for either (no migration). `parseQuotePopupMessage`
+            // is the ONE place this is ever read back; `message` below is
+            // its cleaned result (sentinel stripped) for every row, popup or
+            // not.
+            const parsed = parseQuotePopupMessage(row.message);
+            return {
+              id: row.id,
+              type: row.type,
+              status: row.status,
+              packageId: row.packageId,
+              packageTitle: row.packageTitle,
+              name: row.name,
+              email: row.email,
+              phone: row.phone,
+              message: parsed.message,
+              requestedDate: row.requestedDate,
+              pax: row.pax,
+              routeDescription: row.routeDescription,
+              convertedBookingId: row.convertedBookingId,
+              convertedBookingRef: row.convertedBookingRef,
+              // UTC instants out as UTC instants: the SCREEN converts to Manila.
+              createdAt: row.createdAt.toISOString(),
+              source: parsed.source,
+              preferredChannel: parsed.preferredChannel,
+            };
+          }),
           /** For the pager. `COUNT(*)` comes back as a string on some drivers. */
           total: Number(counted?.total ?? 0),
           limit: input.limit,

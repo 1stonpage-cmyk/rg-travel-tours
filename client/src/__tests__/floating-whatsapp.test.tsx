@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FloatingWhatsApp from '@/components/layout/FloatingWhatsApp';
@@ -89,7 +90,13 @@ describe('FloatingWhatsApp observes both hero forms', () => {
     );
   }
 
-  const whatsappLinks = () => screen.queryAllByRole('link', { name: /chat with us on whatsapp/i });
+  /*
+   * "Get a fixed quote" popup (owner decision 2026-12-01): the control is
+   * now a `<button>` that opens the popup, not an `<a>` that navigates
+   * straight to wa.me — same accessible name, different role.
+   */
+  const whatsappLinks = () =>
+    screen.queryAllByRole('button', { name: /chat with us on whatsapp/i });
 
   /**
    * Bug reproduction: on transfers-only launch, only the transfer form
@@ -179,6 +186,36 @@ describe('FloatingWhatsApp observes both hero forms', () => {
 });
 
 /**
+ * "Get a fixed quote" popup (owner decision 2026-12-01): the floating
+ * control opens the popup dialog instead of navigating straight to wa.me.
+ */
+describe('FloatingWhatsApp opens the "Get a fixed quote" popup', () => {
+  it('clicking the control shows the popup dialog, not a blank chat', async () => {
+    mockTrpc({ 'settings.get': SETTINGS_FIXTURE, 'transferRoutes.activeVehicleTypes': [] });
+    localStorage.setItem(
+      CONSENT_STORAGE_KEY,
+      JSON.stringify({ v: 1, analytics: false, marketing: false, at: new Date().toISOString() }),
+    );
+    render(
+      <TrpcProviders>
+        <ConsentProvider>
+          <MemoryRouter>
+            <FloatingWhatsApp />
+          </MemoryRouter>
+        </ConsentProvider>
+      </TrpcProviders>,
+    );
+    expect(screen.queryByRole('dialog', { name: /get a fixed quote/i })).not.toBeInTheDocument();
+
+    const [button] = await screen.findAllByRole('button', { name: /chat with us on whatsapp/i });
+    await userEvent.click(button!);
+
+    expect(await screen.findByRole('dialog', { name: /get a fixed quote/i })).toBeInTheDocument();
+    localStorage.clear();
+  });
+});
+
+/**
  * Owner decision 2026-11-27 ("hide call numbers") — the owner works at sea
  * and cannot take calls/SMS. `FloatingWhatsApp` (desktop bubble and mobile
  * bottom bar) already carries no call/phone surface in either state; this
@@ -219,7 +256,7 @@ describe('FloatingWhatsApp — never shows a call number, in either showCallNumb
       // not conditional rendering, picks one per breakpoint) — see
       // layout.test.tsx's identical note — so this finds at least one, not
       // exactly one.
-      await screen.findAllByRole('link', { name: 'Chat with us on WhatsApp' });
+      await screen.findAllByRole('button', { name: 'Chat with us on WhatsApp' });
       expect(document.querySelectorAll('a[href^="tel:"]')).toHaveLength(0);
     },
   );

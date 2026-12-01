@@ -1,9 +1,16 @@
-import { inquiryInput, type InquiryInput } from '@rg/shared';
+import {
+  inquiryInput,
+  QUOTE_POPUP_SOURCE,
+  QUOTE_POPUP_WHATSAPP_PLACEHOLDER_EMAIL,
+  QUOTE_POPUP_WHATSAPP_PLACEHOLDER_NAME,
+  withQuotePopupSentinel,
+} from '@rg/shared';
 import { TRPCError } from '@trpc/server';
 import { readSettingBlock } from '../../content/settings';
 import { getDb } from '../../db/client';
 import { inquiries } from '../../db/schema';
 import { sendInquiryAckMail, sendInquiryOfficeMail } from '../../services/notify';
+import type { InquiryMailFields } from '../../services/notify/inquiry';
 import { sendStaffAlert } from '../../services/notify/staff-alerts';
 import { verifyTurnstile, turnstileRefusedError } from '../../services/turnstile';
 import { publicProcedure, router } from '../../trpc';
@@ -20,7 +27,11 @@ import { publicProcedure, router } from '../../trpc';
  * `routers/receipts.ts`'s own `sendReceiptNotices` for the identical
  * reason.
  */
-async function sendInquiryNotices(input: InquiryInput, now: Date): Promise<void> {
+async function sendInquiryNotices(
+  fields: InquiryMailFields,
+  now: Date,
+  options: { skipAck: boolean },
+): Promise<void> {
   try {
     const contact = await readSettingBlock('contact');
     // Office notification: uncapped, sent on every inquiry — now routed
@@ -30,29 +41,29 @@ async function sendInquiryNotices(input: InquiryInput, now: Date): Promise<void>
     // row sends exactly the email this always sent — nothing changes.
     await sendStaffAlert({
       kind: 'trip_request',
-      firstName: input.name.trim().split(/\s+/)[0] ?? input.name,
-      route: input.routeDescription ?? 'custom',
-      date: input.requestedDate ?? 'flexible dates',
+      firstName: fields.name.trim().split(/\s+/)[0] ?? fields.name,
+      route: fields.routeDescription ?? 'custom',
+      date: fields.requestedDate ?? 'flexible dates',
       sendEmail: async () => {
         // Defensive check on `contact.email`, same as `receipts.ts`'s own.
         if (!contact.email) return;
-        await sendInquiryOfficeMail(contact.email, {
-          type: input.type,
-          name: input.name,
-          email: input.email,
-          phone: input.phone,
-          requestedDate: input.requestedDate,
-          pax: input.pax,
-          routeDescription: input.routeDescription,
-          message: input.message,
-        });
+        await sendInquiryOfficeMail(contact.email, fields);
       },
     });
-    // Guest acknowledgement: rate-capped inside `sendInquiryAckMail` itself
-    // (one per email per hour) — a capped request still reaches here having
-    // already sent the office notification above, and returns without
-    // sending a second ack.
-    await sendInquiryAckMail(input.email, input.name, now);
+    /*
+     * Guest acknowledgement: rate-capped inside `sendInquiryAckMail` itself
+     * (one per email per hour) — a capped request still reaches here having
+     * already sent the office notification above, and returns without
+     * sending a second ack.
+     *
+     * Skipped outright for the quote popup's WhatsApp channel (owner
+     * decision 2026-12-01): that request's `email` is the fixed, non-
+     * deliverable placeholder (`QUOTE_POPUP_WHATSAPP_PLACEHOLDER_EMAIL`),
+     * never a guest's own address — sending to it would just log a bounce.
+     */
+    if (!options.skipAck) {
+      await sendInquiryAckMail(fields.email, fields.name, now);
+    }
   } catch (error) {
     const kind = error instanceof Error ? error.name : typeof error;
     console.error(`[inquiries] could not send the inquiry notices (${kind})`);
@@ -91,6 +102,28 @@ export const inquiriesRouter = router({
     // One clock read at the request boundary, passed down to the ack mail's
     // rate cap — never read inside that layer. See `sendInquiryNotices`.
     const now = new Date();
+
+    /*
+     * "Get a fixed quote" popup (owner decision 2026-12-01). The WhatsApp
+     * channel is the one case `inquiryInput`'s own `superRefine` exempts
+     * from name/email/consent — resolved here, once, so the DB row, the
+     * office mail and the ack-mail gate below all agree. `message` carries
+     * the source+channel sentinel so the admin inbox can read it back
+     * later; there is no column for either on this table (no migration —
+     * see `shared/src/quote-popup.ts`).
+     */
+    const isQuotePopup = input.source === QUOTE_POPUP_SOURCE;
+    const isWhatsappNoContact = isQuotePopup && input.preferredChannel === 'whatsapp';
+    const name = isWhatsappNoContact ? QUOTE_POPUP_WHATSAPP_PLACEHOLDER_NAME : input.name!;
+    const email = isWhatsappNoContact ? QUOTE_POPUP_WHATSAPP_PLACEHOLDER_EMAIL : input.email!;
+    // The DB row carries the sentinel (so the admin inbox can read the
+    // source+channel back later); the office/ack mail below renders the
+    // CLEAN message — a guest-facing or staff-facing mail must never show
+    // this internal bracket syntax.
+    const storedMessage = isQuotePopup
+      ? withQuotePopupSentinel(input.preferredChannel!, input.message)
+      : input.message;
+
     try {
       await db.insert(inquiries).values({
         type: input.type,
@@ -98,10 +131,10 @@ export const inquiriesRouter = router({
         requestedDate: input.requestedDate,
         pax: input.pax,
         routeDescription: input.routeDescription,
-        name: input.name,
-        email: input.email,
+        name,
+        email,
         phone: input.phone,
-        message: input.message,
+        message: storedMessage,
         status: 'new',
       });
     } catch (err) {
@@ -118,7 +151,20 @@ export const inquiriesRouter = router({
 
     // Task 1C: office notification + guest acknowledgement, AFTER the
     // insert above has committed — never before, never on a thrown insert.
-    await sendInquiryNotices(input, now);
+    await sendInquiryNotices(
+      {
+        type: input.type,
+        name,
+        email,
+        phone: input.phone,
+        requestedDate: input.requestedDate,
+        pax: input.pax,
+        routeDescription: input.routeDescription,
+        message: input.message,
+      },
+      now,
+      { skipAck: isWhatsappNoContact },
+    );
 
     return { ok: true as const };
   }),

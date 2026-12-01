@@ -251,6 +251,21 @@ export interface TransferRouteHomeCard {
 }
 
 /**
+ * `transferRoutes.activeVehicleTypes` — the "Get a fixed quote" popup's own
+ * Vehicle select (owner decision 2026-12-01, Task 1A). Reintroduces the
+ * shape the old public `vehicleTypes.list` procedure had before it was
+ * removed as unused (owner decision 2026-11-09, decision 4) — now genuinely
+ * used again. Deliberately NOT tied to a route or to fleet sellability:
+ * this is a quote REQUEST, answered by a human, not a live booking quote —
+ * every active type is offered, same as the admin screen's own list.
+ */
+export interface PublicActiveVehicleType {
+  id: number;
+  name: string;
+  slug: string;
+}
+
+/**
  * What the browser may ask `checkout.quoteTransfer` for (Task T9).
  *
  * **Nothing here is money.** A transfer's price is a flat per-vehicle catalog

@@ -29,6 +29,7 @@ import { TRPCClientError } from '@trpc/client';
 import {
   INQUIRY_STATUS_LABELS,
   INQUIRY_STATUSES,
+  QUOTE_POPUP_WHATSAPP_PLACEHOLDER_EMAIL,
   type AdminRole,
   type InquiryAdminRow,
   type InquiryStatus,
@@ -40,7 +41,14 @@ import ConvertInquiryForm from '@/components/admin/ConvertInquiryForm';
 import { utcIsoToManilaLabel } from '@/lib/manila-datetime';
 import { firstValidationMessage } from '@/lib/field-errors';
 import { roleMay, TRANSFER_QUOTING_ROLES } from '@/lib/roles';
+import { phoneWhatsappLink } from '@/lib/site';
 import { trpc } from '@/lib/trpc';
+
+/** Preferred-channel chip wording — the one place this screen spells it out. */
+const PREFERRED_CHANNEL_LABELS: Record<'whatsapp' | 'email', string> = {
+  whatsapp: 'Prefers: WhatsApp',
+  email: 'Prefers: Email',
+};
 
 const CARD = 'border-brand-blue-100 rounded-[14px] border bg-white';
 const NOTICE =
@@ -118,6 +126,24 @@ function InquiryRow({
             {INQUIRY_STATUS_LABELS[row.status]}
           </Badge>
           <p className="text-brand-ink text-sm font-semibold">{row.name}</p>
+          {/*
+           * "Get a fixed quote" popup (owner decision 2026-12-01). Both chips
+           * are read back off `message`'s own sentinel server-side
+           * (`parseQuotePopupMessage`) — null for every enquiry that didn't
+           * come through the popup, so neither chip renders for those.
+           */}
+          {row.source === 'quote_popup' && (
+            <>
+              <Badge className="bg-brand-blue-50 text-brand-blue-800 border-0">
+                Source: Quote popup
+              </Badge>
+              {row.preferredChannel !== null && (
+                <Badge className="bg-brand-blue-50 text-brand-blue-800 border-0">
+                  {PREFERRED_CHANNEL_LABELS[row.preferredChannel]}
+                </Badge>
+              )}
+            </>
+          )}
         </div>
         <p className="text-muted-foreground text-xs">{utcIsoToManilaLabel(row.createdAt)}</p>
       </div>
@@ -168,24 +194,64 @@ function InquiryRow({
       ) : null}
 
       <div className="text-sm">
-        <p className="text-brand-ink">
-          {/*
-           * `break-all`, not `truncate`: an address a guest typed is the one
-           * thing the office has to be able to read and copy, and at 360px an
-           * unbroken 50-character email would push the card sideways
-           * (CLAUDE.md: the page body must never scroll horizontally).
-           */}
-          <a
-            href={`mailto:${row.email}`}
-            className="text-brand-blue-700 hover:text-brand-blue-900 break-all underline underline-offset-4 transition-colors"
-          >
-            {row.email}
-          </a>
-        </p>
+        {/*
+         * The quote popup's WhatsApp channel writes a fixed, non-deliverable
+         * placeholder (owner decision 2026-12-01: "no consent was given and
+         * no personal data is stored") — a `mailto:` to it would look like a
+         * real address and is never usable, so this is the one case the
+         * email line is replaced with a plain statement instead.
+         */}
+        {row.email === QUOTE_POPUP_WHATSAPP_PLACEHOLDER_EMAIL ? (
+          <p className="text-muted-foreground italic">No contact info collected.</p>
+        ) : (
+          <p className="text-brand-ink">
+            {/*
+             * `break-all`, not `truncate`: an address a guest typed is the one
+             * thing the office has to be able to read and copy, and at 360px an
+             * unbroken 50-character email would push the card sideways
+             * (CLAUDE.md: the page body must never scroll horizontally).
+             */}
+            <a
+              href={`mailto:${row.email}`}
+              className="text-brand-blue-700 hover:text-brand-blue-900 break-all underline underline-offset-4 transition-colors"
+            >
+              {row.email}
+            </a>
+          </p>
+        )}
         {row.phone === null ? null : <p className="text-brand-ink">{row.phone}</p>}
       </div>
 
       <p className="text-brand-ink whitespace-pre-line text-sm leading-relaxed">{row.message}</p>
+
+      {/*
+       * "Get a fixed quote" popup (owner decision 2026-12-01), Task 1C.
+       * "Reply on WhatsApp" only when a real number was given (the popup's
+       * WhatsApp channel never collects one — see the note above); "Reply
+       * by email" only when the email on file is real, not the placeholder.
+       */}
+      {row.source === 'quote_popup' && (
+        <div className="flex flex-wrap items-center gap-2">
+          {row.phone !== null && (
+            <a
+              href={phoneWhatsappLink(row.phone)}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="text-brand-blue-700 hover:text-brand-blue-900 tap-target inline-flex items-center text-sm font-semibold underline underline-offset-4 transition-colors"
+            >
+              Reply on WhatsApp
+            </a>
+          )}
+          {row.email !== QUOTE_POPUP_WHATSAPP_PLACEHOLDER_EMAIL && (
+            <a
+              href={`mailto:${row.email}`}
+              className="text-brand-blue-700 hover:text-brand-blue-900 tap-target inline-flex items-center text-sm font-semibold underline underline-offset-4 transition-colors"
+            >
+              Reply by email
+            </a>
+          )}
+        </div>
+      )}
 
       {rowBanner ? (
         <p role="alert" className={ALERT}>

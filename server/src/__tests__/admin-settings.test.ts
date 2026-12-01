@@ -383,7 +383,8 @@ describeWithDb('admin.settings', () => {
       general: 'Hi! Quote please.',
       withDetails:
         'Route: {{route}}\nTrip: {{trip}}\nDate: {{date}}\nPassengers: {{passengers}}\n' +
-        'Bags: {{bags}}\nVehicle: {{vehicle}}\nPickup: {{pickup}}',
+        'Bags: {{bags}}\nVehicle: {{vehicle}}\nPickup: {{pickup}}\n' +
+        'Drop-off: {{dropoff}}\nFlight: {{flight}}',
     };
 
     await ownerApi().admin.settings.write({ key: 'whatsapp_message', value });

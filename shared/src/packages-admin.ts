@@ -37,6 +37,7 @@
  * guest's enquiry or signs anyone up.
  */
 import { z } from 'zod';
+import type { QUOTE_POPUP_SOURCE, QuotePopupChannel } from './quote-popup';
 import { MAX_CENTAVOS } from './tours-admin';
 
 /* ------------------------------------------------------------------ Packages */
@@ -310,6 +311,14 @@ export interface InquiryAdminRow {
   convertedBookingRef: string | null;
   /** ISO instant. The screen converts to Asia/Manila. */
   createdAt: string;
+  /**
+   * "Get a fixed quote" popup (owner decision 2026-12-01). Both read back
+   * out of `message`'s own sentinel — see `shared/src/quote-popup.ts`'s
+   * `parseQuotePopupMessage()`, the only place that ever parses it. Null for
+   * every inquiry that didn't come through the popup.
+   */
+  source: typeof QUOTE_POPUP_SOURCE | null;
+  preferredChannel: QuotePopupChannel | null;
 }
 
 /**

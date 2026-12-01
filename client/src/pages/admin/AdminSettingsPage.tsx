@@ -539,6 +539,8 @@ const WHATSAPP_PREVIEW_SAMPLE_TRIP = {
   bags: '3',
   vehicle: 'SUV',
   pickup: 'Terminal 2 arrivals',
+  dropoff: 'Moalboal town proper',
+  flight: 'PR 1234',
 } as const;
 
 /**

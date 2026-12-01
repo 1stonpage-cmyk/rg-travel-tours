@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { WhatsAppGlyph } from '@/components/common/BrandGlyphs';
+import QuoteRequestPopup from '@/components/common/QuoteRequestPopup';
 import { Button } from '@/components/ui/button';
 import { useConsent } from '@/lib/consent/useConsent';
-import { phoneWhatsappLink } from '@/lib/site';
 import { trpc } from '@/lib/trpc';
 import { cn } from '@/lib/utils';
 
@@ -265,17 +265,13 @@ export default function FloatingWhatsApp() {
   const endPeek = () => setPeek(false);
 
   /*
-   * The admin-editable "general" quote-request message (owner spec,
-   * 2026-11-28, Task 1C), replacing the two hardcoded tour/transfer
-   * sentences this used to branch on — one wording, settings-driven,
-   * everywhere a guest hasn't told us anything yet. `undefined` while
-   * `settings.get` is still loading: `phoneWhatsappLink()` already degrades
-   * to the bare link with no prefilled text in that case.
+   * "Get a fixed quote" popup (owner decision 2026-12-01): the floating
+   * control now OPENS the popup instead of navigating straight to wa.me —
+   * the popup's own "Just chat" link is what still opens the general
+   * quote-request message directly. `<button>`, not `<a>`, below: there is
+   * no longer a destination URL on the control itself.
    */
-  const message = settings?.whatsappMessage.general;
-  // Settings-driven, never a hardcoded copy from @/lib/site (owner spec,
-  // 2026-11-28, Task 1A).
-  const whatsapp = settings?.contact.whatsapp ?? '';
+  const [popupOpen, setPopupOpen] = useState(false);
 
   return (
     <>
@@ -294,10 +290,9 @@ export default function FloatingWhatsApp() {
         <div className="motion-rise group fixed bottom-4 right-4 z-50 hidden sm:bottom-6 sm:right-6 md:block">
           {openState && <OpenStatusChip openState={openState} />}
           <ChatLabel reveal={false} onRevealEnd={() => {}} />
-          <a
-            href={phoneWhatsappLink(whatsapp, message)}
-            target="_blank"
-            rel="noreferrer noopener"
+          <button
+            type="button"
+            onClick={() => setPopupOpen(true)}
             aria-label="Chat with us on WhatsApp"
             className={cn(
               'press-brand bg-whatsapp hover:bg-whatsapp-pressed focus-visible:ring-brand-gold-400 flex min-h-14 min-w-14 items-center justify-center rounded-full text-white shadow-lg transition-[transform,box-shadow,background-color] duration-200 hover:-translate-y-0.5 hover:shadow-xl',
@@ -306,7 +301,7 @@ export default function FloatingWhatsApp() {
             onAnimationEnd={endPulse}
           >
             <WhatsAppGlyph className="size-6" />
-          </a>
+          </button>
         </div>
       )}
 
@@ -354,10 +349,9 @@ export default function FloatingWhatsApp() {
         <div className="group relative flex items-center">
           {openState && <OpenStatusChip openState={openState} />}
           <ChatLabel reveal={peek} onRevealEnd={endPeek} />
-          <a
-            href={phoneWhatsappLink(whatsapp, message)}
-            target="_blank"
-            rel="noreferrer noopener"
+          <button
+            type="button"
+            onClick={() => setPopupOpen(true)}
             aria-label="Chat with us on WhatsApp"
             className={cn(
               'press-brand tap-target bg-whatsapp hover:bg-whatsapp-pressed focus-visible:ring-brand-gold-400 flex min-h-14 min-w-14 items-center justify-center rounded-full text-white shadow-md transition-[transform,box-shadow,background-color] duration-200',
@@ -366,9 +360,11 @@ export default function FloatingWhatsApp() {
             onAnimationEnd={endPulse}
           >
             <WhatsAppGlyph className="size-6" />
-          </a>
+          </button>
         </div>
       </div>
+
+      <QuoteRequestPopup open={popupOpen} onClose={() => setPopupOpen(false)} />
     </>
   );
 }

@@ -46,6 +46,7 @@ import type {
   TransferRoutePublicVehiclePrice,
 } from '@rg/shared';
 import { and, asc, eq, inArray } from 'drizzle-orm';
+import type { PublicActiveVehicleType } from '@rg/shared';
 import { alias } from 'drizzle-orm/mysql-core';
 import { getDb } from '../../db/client';
 import {
@@ -352,5 +353,20 @@ export const transferRoutesRouter = router({
           : null,
       };
     });
+  }),
+
+  /**
+   * "Get a fixed quote" popup's Vehicle select (owner decision 2026-12-01,
+   * Task 1A) — see `PublicActiveVehicleType`'s own doc comment for why this
+   * is unrelated to the removed `vehicleTypes.list` procedure's old
+   * reasoning (it is genuinely used again, by one caller).
+   */
+  activeVehicleTypes: publicProcedure.query(async (): Promise<PublicActiveVehicleType[]> => {
+    const rows = await getDb()
+      .select({ id: vehicleTypes.id, name: vehicleTypes.name, slug: vehicleTypes.slug })
+      .from(vehicleTypes)
+      .where(eq(vehicleTypes.isActive, true))
+      .orderBy(asc(vehicleTypes.sortOrder), asc(vehicleTypes.name));
+    return rows;
   }),
 });

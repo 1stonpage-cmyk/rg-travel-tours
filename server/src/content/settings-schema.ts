@@ -565,6 +565,12 @@ export const WHATSAPP_MESSAGE_TOKENS = [
   'bags',
   'vehicle',
   'pickup',
+  // "Get a fixed quote" popup (owner decision 2026-12-01, Task 1B) — added,
+  // never removing `route`/`bags` above: `TransferRoutePage.tsx` and
+  // `TransferBookingPage.tsx` still pass those two, and an existing saved
+  // template that uses them must keep validating.
+  'dropoff',
+  'flight',
 ] as const;
 
 const WHATSAPP_MESSAGE_TOKEN_SET: ReadonlySet<string> = new Set(WHATSAPP_MESSAGE_TOKENS);
@@ -608,11 +614,18 @@ export const whatsappMessageSchema = z.object({
 export const WHATSAPP_MESSAGE_DEFAULTS: z.infer<typeof whatsappMessageSchema> = {
   general:
     "Hi TravelSugbo! I'd like a quote for a private transfer.\n\nPickup:\nDrop-off:\nDate:\nPassengers:",
+  /**
+   * Updated by the "Get a fixed quote" popup (owner decision 2026-12-01,
+   * Task 1B) to the owner's own wording, with `{{pickup}}`/`{{dropoff}}`
+   * replacing the old single `{{route}}` line and `{{flight}}` added —
+   * this is a DEFAULT only: an admin who has already edited this through
+   * Settings keeps their own wording (`seedBase` is insert-only).
+   */
   withDetails:
-    "Hi TravelSugbo! I'd like a quote for a private transfer.\n\n" +
-    'Route: {{route}}\nTrip: {{trip}}\nDate: {{date}}\nPassengers: {{passengers}}\n' +
-    'Bags: {{bags}}\nVehicle: {{vehicle}}\nPickup: {{pickup}}\n\n' +
-    'Please confirm the price and pickup details.',
+    "Hi TravelSugbo! I'd like a fixed quote for a private transfer.\n\n" +
+    'Passengers: {{passengers}}\nTrip: {{trip}}\nPickup: {{pickup}}\nDrop-off: {{dropoff}}\n' +
+    'Date: {{date}}\nVehicle: {{vehicle}}\nFlight: {{flight}}\n\n' +
+    'Please send the price and pickup details.',
 };
 
 /**

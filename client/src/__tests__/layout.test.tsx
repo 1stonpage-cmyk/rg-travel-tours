@@ -432,7 +432,9 @@ describe('FloatingWhatsApp hides behind the hero search form', () => {
    * that one is static chrome and never hides with the hero form, so a
    * loose match here would make this assertion fail for the wrong reason.
    */
-  const whatsapp = () => screen.queryAllByRole('link', { name: /chat with us on whatsapp/i });
+  // "Get a fixed quote" popup (owner decision 2026-12-01): FloatingWhatsApp's
+  // controls are now `<button>`s that open the popup, not `<a>`s.
+  const whatsapp = () => screen.queryAllByRole('button', { name: /chat with us on whatsapp/i });
 
   /**
    * FloatingWhatsApp now also watches the footer (for the bottom bar's own

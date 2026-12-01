@@ -20,6 +20,11 @@ export const WHATSAPP_MESSAGE_TOKENS = [
   'bags',
   'vehicle',
   'pickup',
+  // "Get a fixed quote" popup (owner decision 2026-12-01, Task 1B) — added,
+  // never removing `route`/`bags`: see `server/src/content/settings-schema.ts`'s
+  // own copy of this list, which this one must keep matching exactly.
+  'dropoff',
+  'flight',
 ] as const;
 
 export type WhatsappMessageToken = (typeof WHATSAPP_MESSAGE_TOKENS)[number];

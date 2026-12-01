@@ -1,9 +1,10 @@
 import { HERO_IMAGE_PRELOAD, TRANSFER_PRODUCT_TYPES, type TransferProductType } from '@rg/shared';
-import { Car, Search } from 'lucide-react';
+import { Car, Search, Tag } from 'lucide-react';
 import { Fragment, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import CountUpStat from '@/components/common/CountUpStat';
 import QueryBoundary from '@/components/common/QueryBoundary';
+import QuoteRequestPopup from '@/components/common/QuoteRequestPopup';
 import { Skeleton } from '@/components/common/Skeleton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -101,6 +102,9 @@ export default function HeroSection() {
   const [transferRouteId, setTransferRouteId] = useState('');
   const [transferDate, setTransferDate] = useState('');
   const [transferPax, setTransferPax] = useState('2');
+  // "Get a fixed quote" popup (owner decision 2026-12-01) — secondary to
+  // "Find my transfer", prefilled from whatever the guest already picked.
+  const [quotePopupOpen, setQuotePopupOpen] = useState(false);
 
   const settingsQuery = trpc.settings.get.useQuery();
   const destinationsQuery = trpc.destinations.list.useQuery();
@@ -108,6 +112,10 @@ export default function HeroSection() {
 
   const heroImageRef = useRef<HTMLImageElement>(null);
   useHeroParallax(heroImageRef);
+
+  const selectedTransferRoute = transferRoutesQuery.data?.find(
+    (route) => String(route.id) === transferRouteId,
+  );
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -338,10 +346,20 @@ export default function HeroSection() {
               />
             </div>
 
-            <div className="flex items-end">
+            <div className="flex items-end gap-2">
               <Button type="submit" size="lg" className="tap-target w-full lg:w-auto">
                 <Car className="size-4" aria-hidden="true" />
                 Find my transfer
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="tap-target bg-background w-full lg:w-auto"
+                onClick={() => setQuotePopupOpen(true)}
+              >
+                <Tag className="size-4" aria-hidden="true" />
+                Get a fixed quote
               </Button>
             </div>
           </form>
@@ -468,6 +486,17 @@ export default function HeroSection() {
           )}
         </div>
       </div>
+
+      <QuoteRequestPopup
+        open={quotePopupOpen}
+        onClose={() => setQuotePopupOpen(false)}
+        prefill={{
+          pickup: selectedTransferRoute?.fromPlace.name,
+          dropoff: selectedTransferRoute?.toPlace.name,
+          date: transferDate === '' ? undefined : transferDate,
+          pax: Number(transferPax) || undefined,
+        }}
+      />
     </section>
   );
 }

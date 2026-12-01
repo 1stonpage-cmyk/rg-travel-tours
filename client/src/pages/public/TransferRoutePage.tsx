@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   formatPeso,
@@ -9,6 +9,7 @@ import {
 } from '@rg/shared';
 import { useRawDocumentTitle } from '@/hooks/useDocumentTitle';
 import { EmptyState } from '@/components/common/QueryBoundary';
+import QuoteRequestPopup from '@/components/common/QuoteRequestPopup';
 import { Skeleton } from '@/components/common/Skeleton';
 import { Button } from '@/components/ui/button';
 import { WhatsAppGlyph } from '@/components/common/BrandGlyphs';
@@ -135,6 +136,9 @@ export default function TransferRoutePage() {
   const routesQuery = trpc.transferRoutes.list.useQuery();
   const settingsQuery = trpc.settings.get.useQuery();
   const view = routesQuery.data ? matchRouteDirection(routesQuery.data, slug ?? '') : null;
+  // "Get a fixed quote" popup (owner decision 2026-12-01) — beside "Book
+  // this transfer", prefilled from this page's own pickup/drop-off.
+  const [quotePopupOpen, setQuotePopupOpen] = useState(false);
 
   // `view.pageTitle` is the server's own `transferRouteTitle()` output for
   // THIS direction (Task 9, Step 0) — read verbatim, never recomposed here.
@@ -324,6 +328,17 @@ export default function TransferRoutePage() {
           </Link>
         </Button>
 
+        {/* "Get a fixed quote" popup (owner decision 2026-12-01), beside "Book this transfer". */}
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="tap-target bg-background"
+          onClick={() => setQuotePopupOpen(true)}
+        >
+          Get a fixed quote
+        </Button>
+
         {/*
          * "Ask on WhatsApp" (owner spec, 2026-11-28, Task 1C). Brand-colour
          * exception (CLAUDE.md): the circle is icon-only and decorative
@@ -363,6 +378,12 @@ export default function TransferRoutePage() {
           </ul>
         </section>
       )}
+
+      <QuoteRequestPopup
+        open={quotePopupOpen}
+        onClose={() => setQuotePopupOpen(false)}
+        prefill={{ pickup: pickupPlace.name, dropoff: dropoffPlace.name }}
+      />
     </div>
   );
 }
