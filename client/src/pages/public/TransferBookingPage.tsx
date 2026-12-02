@@ -1036,7 +1036,11 @@ export default function TransferBookingPage() {
       trip: productType ? TRANSFER_PRODUCT_TYPE_LABELS[productType] : '',
       date: formatWhatsappDate(read('date'), read('pickupTime')),
       passengers: vehiclePricingEnabled ? String(pax) : '',
-      bags: vehiclePricingEnabled ? String(luggageCount) : '',
+      // 0 bags drops the "Bags:" line like any other empty token (BUG — the
+      // owner noticed "Bags: 0" on a WhatsApp message for a guest carrying
+      // nothing to check in) — `buildWithDetailsMessage` only treats an
+      // EMPTY string as "unknown", and `String(0)` is `'0'`, not empty.
+      bags: vehiclePricingEnabled && luggageCount > 0 ? String(luggageCount) : '',
       vehicle: vehicleValue,
       pickup: pickupValue,
       dropoff: dropoffValue,

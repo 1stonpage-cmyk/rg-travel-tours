@@ -691,6 +691,7 @@ export const TRANSFER_HOME_CARDS_FIXTURE: TransferRouteHomeCard[] = [
     badge: 'Most booked',
     shortDescription: 'Airport pickup straight to the whale sharks.',
     imagePath: img('oslob'),
+    imageAlt: 'Whale shark watching boats off Oslob.',
     offeredVehicles: [
       { name: 'Van', slug: 'van' },
       { name: 'SUV', slug: 'suv' },
@@ -706,6 +707,7 @@ export const TRANSFER_HOME_CARDS_FIXTURE: TransferRouteHomeCard[] = [
     badge: null,
     shortDescription: null,
     imagePath: null,
+    imageAlt: null,
     offeredVehicles: [{ name: 'SUV', slug: 'suv' }],
     cheapestOneWay: { vehicleTypeName: 'SUV', priceCentavos: 320_000, pricingMode: 'per_vehicle' },
   },

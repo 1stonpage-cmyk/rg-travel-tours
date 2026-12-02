@@ -50,6 +50,7 @@ import {
 import { env } from '../env';
 import { isPrivatePath, type NOINDEX_PATH_PREFIXES } from '../middleware/robots-header';
 import { realAggregate } from '../services/ratings';
+import { routeImagesByRouteIds } from '../services/transfers/route-images';
 import { BRAND, LEGAL_OPERATOR } from './brand';
 import {
   aggregateRatingNode,
@@ -226,7 +227,11 @@ export interface TransferRouteSeoRow {
    * the booking flow).
    */
   cheapestOneWayCentavos: number | null;
-  /** The DROPOFF place's own linked destination photo for this direction, or null. */
+  /**
+   * The route's own uploaded cover photo (owner decision 2026-12-02), or —
+   * when it has none — the DROPOFF place's linked destination photo for
+   * this direction. `null` when neither exists.
+   */
   imagePath: string | null;
 }
 
@@ -346,18 +351,22 @@ async function finishTransferRouteSeoRow(
   const cheapestOneWayCentavos =
     (await cheapestActiveOneWayCentavosByRoute([row.id])).get(row.id) ?? null;
 
-  // The DROPOFF place for THIS direction owns the illustrative photo, if any.
+  // The route's own cover photo wins (owner decision 2026-12-02); only a
+  // route with none falls back to the DROPOFF place's illustrative photo
+  // for this direction, if any.
+  const ownCover = (await routeImagesByRouteIds(db, [row.id])).get(row.id)?.[0] ?? null;
   const dropoffDestinationId =
     direction === 'forward' ? row.toPlaceDestinationId : row.fromPlaceDestinationId;
   const imagePath =
-    dropoffDestinationId === null
+    ownCover?.path ??
+    (dropoffDestinationId === null
       ? null
       : ((
           await db
             .select({ imagePath: destinations.imagePath })
             .from(destinations)
             .where(eq(destinations.id, dropoffDestinationId))
-        )[0]?.imagePath ?? null);
+        )[0]?.imagePath ?? null));
 
   return {
     id: row.id,

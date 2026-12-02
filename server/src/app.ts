@@ -9,6 +9,7 @@ import type { SiteEnv } from './env';
 import { createHtmlHandler } from './html';
 import { createPaymentQrRouter } from './routers/payment-qr';
 import { createReceiptRouter } from './routers/receipts';
+import { createTransferRouteImagesRouter } from './routers/transfer-route-images';
 import { errorHandler } from './middleware/error-handler';
 import { rejectMalformedUrl } from './middleware/malformed-url';
 import { createOriginCheck } from './middleware/origin-check';
@@ -275,6 +276,15 @@ export function createApp(
    * police.
    */
   app.use('/api/payment-qr', cookieParser(), createPaymentQrRouter());
+
+  /*
+   * Transfer route photos (owner decision 2026-12-02). Its own cookie
+   * parser too, like the two routes above, but ONLY the upload sub-route
+   * reads it — the `GET /:name` is public and checks no session at all (see
+   * that file's own header note on why this one is shaped differently from
+   * its siblings).
+   */
+  app.use('/api/route-photos', cookieParser(), createTransferRouteImagesRouter());
 
   app.use('/trpc', cookieParser());
   app.use('/trpc', createExpressMiddleware({ router: appRouter, createContext }));

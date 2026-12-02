@@ -1,10 +1,12 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { formatPeso } from '@rg/shared';
 import QueryBoundary from '@/components/common/QueryBoundary';
 import SectionHeading from '@/components/common/SectionHeading';
 import { Button } from '@/components/ui/button';
+import RouteLightbox from '@/components/transfer/RouteLightbox';
+import RoutePhotoFrame from '@/components/transfer/RoutePhotoFrame';
 import { friendlyDuration } from '@/lib/duration-words';
 import { PLACE_TYPE_ICON } from '@/lib/place-types';
 import { trpc } from '@/lib/trpc';
@@ -34,6 +36,10 @@ export default function PopularTransfers() {
   const query = trpc.transferRoutes.featured.useQuery();
   const gridRef = useRef<HTMLUListElement>(null);
   useCardStagger(gridRef, 'li', query.data?.length ?? 0);
+  // Tapping a card's own photo opens the lightbox (owner decision
+  // 2026-12-02) — a single shared viewer, since only one card's photo can
+  // be open at a time, rather than one Dialog instance per card.
+  const [activePhoto, setActivePhoto] = useState<{ path: string; altText: string } | null>(null);
 
   // Hidden while pending, errored, or resolved empty — not only the last of
   // those (finding I3, final review). `query.data` is `undefined` in both
@@ -71,7 +77,21 @@ export default function PopularTransfers() {
                   >
                     <div className="bg-brand-blue-50 relative h-36 w-full">
                       {route.imagePath ? (
-                        <img src={route.imagePath} alt="" className="size-full object-cover" />
+                        <RoutePhotoFrame
+                          path={route.imagePath}
+                          altText={
+                            route.imageAlt ?? `${route.fromPlace.name} to ${route.toPlace.name}`
+                          }
+                          className="size-full"
+                          onOpen={() =>
+                            setActivePhoto({
+                              path: route.imagePath!,
+                              altText:
+                                route.imageAlt ??
+                                `${route.fromPlace.name} to ${route.toPlace.name}`,
+                            })
+                          }
+                        />
                       ) : (
                         <div className="from-brand-blue-700 to-brand-blue-950 flex size-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br text-white">
                           {(() => {
@@ -182,6 +202,13 @@ export default function PopularTransfers() {
           .
         </p>
       </div>
+
+      <RouteLightbox
+        images={activePhoto ? [activePhoto] : []}
+        index={activePhoto ? 0 : -1}
+        onIndexChange={() => {}}
+        onClose={() => setActivePhoto(null)}
+      />
     </section>
   );
 }

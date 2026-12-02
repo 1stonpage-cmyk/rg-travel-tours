@@ -129,6 +129,7 @@ const AIRPORT_OSLOB_ROUTE = {
       price: { oneWayPriceCentavos: 300_000, dayUsePriceCentavos: 600_000 },
     },
   ],
+  images: [],
 };
 
 const AIRPORT_CEBU_ROUTE = {
@@ -158,6 +159,14 @@ const AIRPORT_CEBU_ROUTE = {
       price: { oneWayPriceCentavos: 120_000, dayUsePriceCentavos: 300_000 },
     },
     { vehicleTypeId: 2, vehicleTypeName: 'SUV', slug: 'suv', price: null },
+  ],
+  images: [
+    {
+      id: 1,
+      path: '/api/route-photos/fixture-cover.jpg',
+      altText: 'The van at Mactan Airport',
+      sortOrder: 0,
+    },
   ],
 };
 
@@ -681,5 +690,36 @@ describe('AdminTransferRoutesPage', () => {
       await screen.findByText(/only the owner can manage transfer routes/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Mactan-Cebu International Airport/)).toBeNull();
+  });
+
+  /**
+   * The Photos section (owner decision 2026-12-02). Only two things this
+   * screen needs to prove without a real upload: an existing photo renders
+   * with its OWN alt text and the "Cover" badge on the first one, and a
+   * route with none shows "No photos yet." rather than an empty gallery
+   * with no explanation.
+   */
+  it('Photos section: shows the route’s own photo with alt text and a Cover badge', async () => {
+    renderPage();
+    await screen.findAllByText(/Mactan-Cebu International Airport → Oslob/);
+
+    const editButtons = await screen.findAllByRole('button', { name: /^edit$/i });
+    // AIRPORT_CEBU_ROUTE (second row) carries one fixture image.
+    await user.click(editButtons[1]!);
+
+    const photo = await screen.findByAltText('The van at Mactan Airport');
+    expect(photo).toHaveAttribute('src', '/api/route-photos/fixture-cover.jpg');
+    expect(screen.getByText('Cover')).toBeInTheDocument();
+  });
+
+  it('Photos section: shows "No photos yet." for a route with none', async () => {
+    renderPage();
+    await screen.findAllByText(/Mactan-Cebu International Airport → Oslob/);
+
+    const editButtons = await screen.findAllByRole('button', { name: /^edit$/i });
+    // AIRPORT_OSLOB_ROUTE (first row) has no fixture images.
+    await user.click(editButtons[0]!);
+
+    expect(await screen.findByText('No photos yet.')).toBeInTheDocument();
   });
 });

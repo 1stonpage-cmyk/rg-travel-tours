@@ -9,6 +9,7 @@ import {
   tourPriceTiers,
   tours,
   transferPlaces,
+  transferRouteImages,
   transferRoutes,
   transferRouteVehiclePrices,
   vehicleTypes,
@@ -789,6 +790,23 @@ describeWithDb('page resolution — transfer routes (Task 8)', () => {
       resetContentUnverifiedCache();
     }
   }
+
+  it("og:image uses the route's own cover photo when one is uploaded (owner decision 2026-12-02)", async () => {
+    await withVerifiedContent(async () => {
+      await getDb().insert(transferRouteImages).values({
+        routeId: ROUTE_ID,
+        path: 'seo-fixture-cover.jpg',
+        altText: 'Fixture cover',
+        sortOrder: 0,
+      });
+      try {
+        const meta = await resolvePage(`/transfers/${SLUG}`);
+        expect(meta.ogImage).toBe(absoluteUrl('seo-fixture-cover.jpg'));
+      } finally {
+        await getDb().delete(transferRouteImages).where(eq(transferRouteImages.routeId, ROUTE_ID));
+      }
+    });
+  });
 
   it('resolves a transfer route forward slug to a real, indexable page', async () => {
     await withVerifiedContent(async () => {

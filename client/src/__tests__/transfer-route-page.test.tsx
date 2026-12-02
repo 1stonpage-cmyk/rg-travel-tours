@@ -7,7 +7,7 @@
  * accepts is never one the server's resolver would have 404'd, and vice
  * versa.
  */
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -41,6 +41,9 @@ const REVERSIBLE: TransferRoutePublicRow = {
   minPayingPax: 1,
   pageTitle: 'Mactan-Cebu International Airport to Moalboal Private Transfer — from ₱2,500',
   reversePageTitle: 'Moalboal to Mactan-Cebu International Airport Private Transfer — from ₱2,500',
+  images: [],
+  toPlaceFallbackImage: null,
+  fromPlaceFallbackImage: null,
   vehiclePrices: [
     {
       vehicleTypeId: 1,
@@ -67,6 +70,9 @@ const NON_REVERSIBLE: TransferRoutePublicRow = {
   minPayingPax: 1,
   pageTitle: 'Mactan-Cebu International Airport to Oslob Private Transfer — from ₱3,200',
   reversePageTitle: null,
+  images: [],
+  toPlaceFallbackImage: null,
+  fromPlaceFallbackImage: null,
   vehiclePrices: [
     {
       vehicleTypeId: 1,
@@ -94,6 +100,9 @@ const RELATED: TransferRoutePublicRow = {
   minPayingPax: 1,
   pageTitle: 'Mactan-Cebu International Airport to Cebu City Private Transfer',
   reversePageTitle: null,
+  images: [],
+  toPlaceFallbackImage: null,
+  fromPlaceFallbackImage: null,
   vehiclePrices: [],
 };
 
@@ -120,6 +129,9 @@ const UNRELATED_SHARES_DROPOFF_ONLY: TransferRoutePublicRow = {
   minPayingPax: 1,
   pageTitle: 'Moalboal to Badian Private Transfer',
   reversePageTitle: null,
+  images: [],
+  toPlaceFallbackImage: null,
+  fromPlaceFallbackImage: null,
   vehiclePrices: [],
 };
 
@@ -397,6 +409,50 @@ const MULTI_VEHICLE: TransferRoutePublicRow = {
  * misleading copy. The clause must appear only when `vehiclePrices.length`
  * is more than one.
  */
+/** Owner decision 2026-12-02 — a route with its own uploaded gallery (two photos). */
+const WITH_PHOTOS: TransferRoutePublicRow = {
+  ...REVERSIBLE,
+  id: 6,
+  slug: 'mactan-airport-with-photos',
+  reverseEnabled: false,
+  reversePageTitle: null,
+  images: [
+    { path: '/api/route-photos/cover.jpg', altText: 'The van waiting at the airport' },
+    { path: '/api/route-photos/thumb.jpg', altText: 'Inside the van' },
+  ],
+};
+
+describe('TransferRoutePage — photo gallery (owner decision 2026-12-02)', () => {
+  it('shows the text placeholder tile, never a broken <img>, when there is no photo at all', async () => {
+    mockTrpc({ 'transferRoutes.list': ROUTES });
+    renderAt('/transfers/mactan-airport-to-moalboal');
+
+    const placeholder = await screen.findByTestId('transfer-route-placeholder');
+    expect(within(placeholder).getByText('Moalboal')).toBeInTheDocument();
+    expect(placeholder.querySelector('img')).toBeNull();
+    expect(screen.queryByRole('button', { name: /view full-size photo/i })).not.toBeInTheDocument();
+  });
+
+  it('shows the cover as a hero and the rest in a thumbnail strip, clicking either opens the lightbox', async () => {
+    const user = userEvent.setup();
+    mockTrpc({ 'transferRoutes.list': [WITH_PHOTOS] });
+    renderAt('/transfers/mactan-airport-with-photos');
+
+    await screen.findByRole('heading', { name: /private transfer from/i });
+    expect(screen.queryByTestId('transfer-route-placeholder')).not.toBeInTheDocument();
+
+    const hero = screen.getByAltText('The van waiting at the airport');
+    expect(hero).toHaveAttribute('src', '/api/route-photos/cover.jpg');
+    const thumb = screen.getByAltText('Inside the van');
+    expect(thumb).toHaveAttribute('src', '/api/route-photos/thumb.jpg');
+
+    await user.click(thumb.closest('button')!);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByAltText('Inside the van')).toBeInTheDocument();
+    expect(within(dialog).getByText('2 / 2')).toBeInTheDocument();
+  });
+});
+
 describe('TransferRoutePage — FAQ cost copy (final review fix 3)', () => {
   it('states the price with no "depending on which vehicle" clause when only one vehicle type is offered', async () => {
     mockTrpc({ 'transferRoutes.list': ROUTES });

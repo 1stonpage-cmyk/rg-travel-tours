@@ -13,11 +13,27 @@ import QuoteRequestPopup from '@/components/common/QuoteRequestPopup';
 import { Skeleton } from '@/components/common/Skeleton';
 import { Button } from '@/components/ui/button';
 import { WhatsAppGlyph } from '@/components/common/BrandGlyphs';
+import RouteLightbox from '@/components/transfer/RouteLightbox';
+import RoutePhotoFrame from '@/components/transfer/RoutePhotoFrame';
 import { trackEvent } from '@/lib/consent/scripts';
+import { PLACE_TYPE_ICON } from '@/lib/place-types';
 import { phoneWhatsappLink } from '@/lib/site';
 import { TRANSFER_PRODUCT_TYPE_LABELS } from '@/lib/transfer-product-labels';
 import { trpc } from '@/lib/trpc';
 import { buildWithDetailsMessage } from '@/lib/whatsapp-message';
+
+/**
+ * The gallery for ONE direction's view (owner decision 2026-12-02): the
+ * route's own uploaded photos when there are any, else the single
+ * direction-appropriate destination fallback — never both. Empty means "no
+ * photo at all", which is the ONLY case the text placeholder tile renders.
+ */
+function galleryFor(route: TransferRoutePublicRow, direction: TransferDirection) {
+  if (route.images.length > 0) return route.images;
+  const fallback =
+    direction === 'forward' ? route.toPlaceFallbackImage : route.fromPlaceFallbackImage;
+  return fallback ? [fallback] : [];
+}
 
 /**
  * `/transfers/:slug` — a direction-specific transfer route landing page
@@ -139,6 +155,8 @@ export default function TransferRoutePage() {
   // "Get a fixed quote" popup (owner decision 2026-12-01) — beside "Book
   // this transfer", prefilled from this page's own pickup/drop-off.
   const [quotePopupOpen, setQuotePopupOpen] = useState(false);
+  // Route photo gallery (owner decision 2026-12-02) — `-1` means closed.
+  const [lightboxIndex, setLightboxIndex] = useState(-1);
 
   // `view.pageTitle` is the server's own `transferRouteTitle()` output for
   // THIS direction (Task 9, Step 0) — read verbatim, never recomposed here.
@@ -196,6 +214,7 @@ export default function TransferRoutePage() {
   }
 
   const { route, direction, pickupPlace, dropoffPlace, otherSlug } = view;
+  const gallery = galleryFor(route, direction);
   const cheapest = cheapestOffer(route);
   // Matched on `pickupPlace` ONLY (final review fix 1) — the heading below
   // reads "Other transfers from {pickupPlace.name}", so a route that shares
@@ -232,6 +251,43 @@ export default function TransferRoutePage() {
         {formatDurationMinutes(route.estimatedDurationMinutes)} · Free cancellation up to{' '}
         {route.freeCancelHours} hours before pickup
       </p>
+
+      {gallery.length > 0 ? (
+        <section className="mt-6">
+          <RoutePhotoFrame
+            path={gallery[0]!.path}
+            altText={gallery[0]!.altText}
+            priority
+            className="aspect-[16/9] rounded-xl"
+            onOpen={() => setLightboxIndex(0)}
+          />
+          {gallery.length > 1 ? (
+            <ul className="mt-3 flex gap-2 overflow-x-auto">
+              {gallery.slice(1).map((image, i) => (
+                <li key={image.path} className="w-24 shrink-0">
+                  <RoutePhotoFrame
+                    path={image.path}
+                    altText={image.altText}
+                    className="aspect-[4/3] rounded-md"
+                    onOpen={() => setLightboxIndex(i + 1)}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : (
+        <div
+          className="from-brand-blue-700 to-brand-blue-950 mt-6 flex aspect-[16/9] flex-col items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br text-white"
+          data-testid="transfer-route-placeholder"
+        >
+          {(() => {
+            const DropoffIcon = PLACE_TYPE_ICON[dropoffPlace.placeType];
+            return <DropoffIcon className="size-7" aria-hidden="true" />;
+          })()}
+          <span className="px-2 text-center text-sm font-semibold">{dropoffPlace.name}</span>
+        </div>
+      )}
 
       <section className="mt-6 grid gap-3 sm:grid-cols-2">
         {route.vehiclePrices.map((v) => (
@@ -383,6 +439,13 @@ export default function TransferRoutePage() {
         open={quotePopupOpen}
         onClose={() => setQuotePopupOpen(false)}
         prefill={{ pickup: pickupPlace.name, dropoff: dropoffPlace.name }}
+      />
+
+      <RouteLightbox
+        images={gallery}
+        index={lightboxIndex}
+        onIndexChange={setLightboxIndex}
+        onClose={() => setLightboxIndex(-1)}
       />
     </div>
   );

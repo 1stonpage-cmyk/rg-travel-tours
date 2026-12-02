@@ -28,6 +28,9 @@ const MACTAN: TransferRoutePublicRow = {
   minPayingPax: 1,
   pageTitle: 'Mactan-Cebu International Airport to Moalboal Private Transfer',
   reversePageTitle: null,
+  images: [],
+  toPlaceFallbackImage: null,
+  fromPlaceFallbackImage: null,
   vehiclePrices: [
     {
       vehicleTypeId: 1,
@@ -62,6 +65,9 @@ const OSLOB: TransferRoutePublicRow = {
   minPayingPax: 1,
   pageTitle: 'Mactan-Cebu International Airport to Oslob Private Transfer',
   reversePageTitle: null,
+  images: [],
+  toPlaceFallbackImage: null,
+  fromPlaceFallbackImage: null,
   vehiclePrices: [],
 };
 
@@ -80,6 +86,9 @@ const REVERSIBLE: TransferRoutePublicRow = {
   minPayingPax: 1,
   pageTitle: 'Mactan-Cebu International Airport to Cebu City Private Transfer',
   reversePageTitle: 'Cebu City to Mactan-Cebu International Airport Private Transfer',
+  images: [],
+  toPlaceFallbackImage: null,
+  fromPlaceFallbackImage: null,
   vehiclePrices: [
     {
       vehicleTypeId: 1,

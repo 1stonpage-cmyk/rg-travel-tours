@@ -215,3 +215,34 @@ export async function storeQrImage(
 ): Promise<{ path: string }> {
   return storeUpload(input, { allowed: QR_ALLOWED, maxBytes: RECEIPT_MAX_BYTES, dir });
 }
+
+/**
+ * Where transfer-route photos live. Still outside the web root and still
+ * named randomly — the difference from `receiptStorageDir()` is not how
+ * these are stored, only how they are SERVED: a route photo is public
+ * marketing content, read back by `GET /api/route-photos/:name` with no
+ * session check at all (`routers/transfer-route-images.ts`), never by an
+ * authenticated route the way a receipt or the payment QR is.
+ */
+export function routeImageStorageDir(): string {
+  const configured = env.UPLOADS_DIR;
+  const base = isAbsolute(configured) ? configured : resolve(process.cwd(), '..', configured);
+  return join(base, 'transfer-routes');
+}
+
+/**
+ * Validates and stores one transfer-route photo — the same three image
+ * types as a payment QR (no PDF: this is always a photo), 5MB max, written
+ * to `routeImageStorageDir()`.
+ */
+export async function storeRouteImage(input: {
+  buffer: Buffer;
+  mimetype: string;
+  originalname: string;
+}): Promise<{ path: string }> {
+  return storeUpload(input, {
+    allowed: QR_ALLOWED,
+    maxBytes: RECEIPT_MAX_BYTES,
+    dir: routeImageStorageDir(),
+  });
+}

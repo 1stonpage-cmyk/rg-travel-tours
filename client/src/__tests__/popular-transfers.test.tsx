@@ -4,6 +4,7 @@
  * must not recompute any figure (CLAUDE.md: the server computes all money).
  */
 import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import PopularTransfers from '@/components/home/PopularTransfers';
@@ -188,6 +189,49 @@ describe('PopularTransfers', () => {
 
     expect(await screen.findByText(/per person/i)).toBeInTheDocument();
     expect(screen.queryByText(/per van/i)).not.toBeInTheDocument();
+  });
+
+  /**
+   * Route photos (owner decision 2026-12-02). Tapping the PHOTO opens the
+   * lightbox; the card's own "Book this transfer" link is a SEPARATE
+   * element and must keep working. Card 1 has `imagePath` set; card 2 does
+   * not and must show no photo button at all (its placeholder tile is
+   * covered by the test above).
+   */
+  it('tapping a card photo opens the lightbox, and Book this transfer still links out', async () => {
+    const user = userEvent.setup();
+    mockTrpc({ 'transferRoutes.featured': TRANSFER_HOME_CARDS_FIXTURE });
+    renderSection();
+
+    const photoButton = await screen.findByRole('button', {
+      name: /view full-size photo/i,
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(photoButton);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByAltText(TRANSFER_HOME_CARDS_FIXTURE[0]!.imageAlt!),
+    ).toBeInTheDocument();
+
+    // The card's own Book link is untouched by the lightbox being open.
+    const bookLinks = screen.getAllByRole('link', { name: /book this transfer/i });
+    expect(bookLinks[0]).toHaveAttribute(
+      'href',
+      `/transfer?productType=transfer_one_way&routeId=${TRANSFER_HOME_CARDS_FIXTURE[0]!.id}&direction=forward`,
+    );
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('a card with no imagePath has no photo button at all', async () => {
+    mockTrpc({ 'transferRoutes.featured': TRANSFER_HOME_CARDS_FIXTURE });
+    renderSection();
+
+    await screen.findByText('Moalboal');
+    expect(screen.queryAllByRole('button', { name: /view full-size photo/i })).toHaveLength(1); // only card 1's photo, never card 2's placeholder
   });
 
   it('renders "Price unavailable" rather than ₱0 when a card has no sellable vehicle at all', async () => {

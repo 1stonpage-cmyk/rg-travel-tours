@@ -129,6 +129,18 @@ export interface TransferPlacePublicRow {
 }
 
 /**
+ * One route photo (owner decision 2026-12-02, "Admin → Transfer routes:
+ * upload photos per route"). `path` is server-relative (`/api/route-photos/
+ * {name}`), never a filesystem path; `altText` is always a real sentence —
+ * `transfer_route_images.alt_text` is `NOT NULL` and the upload refuses
+ * without one.
+ */
+export interface TransferRouteImagePublic {
+  path: string;
+  altText: string;
+}
+
+/**
  * One OFFERED vehicle type on one route — present only when a price row
  * exists AND the fleet has at least one sellable vehicle of that type (owner
  * decision 2026-11-08, decision 4's second half; design note §4). There is
@@ -206,6 +218,23 @@ export interface TransferRoutePublicRow {
    * injected title byte-for-byte.
    */
   reversePageTitle: string | null;
+  /**
+   * The route's own uploaded gallery (owner decision 2026-12-02), sorted by
+   * `sortOrder`, index 0 is the cover — shared by both directions, since a
+   * photo of the vehicle/route is not "of" one place. Empty when the admin
+   * has not uploaded any.
+   */
+  images: TransferRouteImagePublic[];
+  /**
+   * The FORWARD dropoff place's (`toPlace`) linked destination photo, for
+   * when `images` is empty — same fallback `transferRoutes.featured` already
+   * used before this decision, exposed per-direction the same way
+   * `pageTitle`/`reversePageTitle` are: `null` when no destination is linked
+   * or it carries no photo.
+   */
+  toPlaceFallbackImage: TransferRouteImagePublic | null;
+  /** The REVERSE direction's own dropoff place (`fromPlace`) fallback — see `toPlaceFallbackImage`. */
+  fromPlaceFallbackImage: TransferRouteImagePublic | null;
 }
 
 /**
@@ -235,7 +264,14 @@ export interface TransferRouteHomeCard {
   estimatedDurationMinutes: number;
   badge: string | null;
   shortDescription: string | null;
+  /**
+   * Resolved server-side (owner decision 2026-12-02): the route's own cover
+   * photo when uploaded, else the `toPlace` destination's linked photo (the
+   * ORIGINAL fallback this field carried), else `null` — never a fabricated
+   * path. `imageAlt` is `null` only alongside `imagePath: null`.
+   */
   imagePath: string | null;
+  imageAlt: string | null;
   offeredVehicles: { name: string; slug: string }[];
   /**
    * `pricingMode` rides along here (owner decision 2026-11-18, per-person

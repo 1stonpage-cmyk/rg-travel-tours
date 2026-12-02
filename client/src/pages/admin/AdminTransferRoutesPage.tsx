@@ -66,6 +66,7 @@ import EntityForm, { type EntityFormField } from '@/components/admin/EntityForm'
 import FormActions from '@/components/admin/FormActions';
 import HomeTransferCardPreview from '@/components/admin/HomeTransferCardPreview';
 import TransferPlaceCombobox from '@/components/admin/TransferPlaceCombobox';
+import TransferRoutePhotosSection from '@/components/admin/TransferRoutePhotosSection';
 import { exactDuration } from '@/lib/duration-words';
 import { centavosToPesosInput, pesosToCentavos } from '@/lib/money-input';
 import { firstValidationMessage, splitFieldErrors } from '@/lib/field-errors';
@@ -779,6 +780,17 @@ function TransferRouteForm({
           </div>
         )}
       </div>
+
+      {mode === 'edit' && initial ? (
+        <TransferRoutePhotosSection routeId={initial.id} images={initial.images} />
+      ) : (
+        <div className={SECTION}>
+          <h3 className="text-brand-ink text-sm font-bold">Photos</h3>
+          <p className="text-brand-error mt-1 text-sm">
+            Add this route first, then come back here to upload photos.
+          </p>
+        </div>
+      )}
 
       <FormActions
         onCancel={onClose}

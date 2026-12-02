@@ -1266,9 +1266,17 @@ describeWithDb('admin.transferRoutes', () => {
       .sort();
     // Vacuity guard: a typo in the filter would make the comparison below
     // empty-vs-empty, which passes while proving nothing.
-    expect(paths.length).toBe(4);
+    // Owner decision 2026-12-02 added the `images` sub-router (upload is a
+    // plain Express route, not a procedure — see
+    // `routers/transfer-route-images.ts` — but updateAlt/reorder/remove are
+    // ordinary mutations and land here); none of the three is a delete of
+    // the ROUTE itself, so the rule this test pins is unchanged.
+    expect(paths.length).toBe(7);
     expect(paths).toEqual([
       'admin.transferRoutes.create',
+      'admin.transferRoutes.images.remove',
+      'admin.transferRoutes.images.reorder',
+      'admin.transferRoutes.images.updateAlt',
       'admin.transferRoutes.list',
       'admin.transferRoutes.setActive',
       'admin.transferRoutes.update',

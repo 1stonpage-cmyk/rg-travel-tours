@@ -37,6 +37,9 @@ import { TRPCError } from '@trpc/server';
 import {
   transferRouteActiveInputSchema,
   transferRouteCreateInputSchema,
+  transferRouteImageAltInputSchema,
+  transferRouteImageDeleteInputSchema,
+  transferRouteImageReorderInputSchema,
   transferRouteUpdateInputSchema,
   type TransferRouteAdminRow,
   type TransferRouteAdminVehiclePrice,
@@ -44,20 +47,32 @@ import {
 } from '@rg/shared';
 import { asc, eq, inArray } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/mysql-core';
+import { unlink } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { getDb } from '../../db/client';
 import {
   transferPlaces,
+  transferRouteImages,
   transferRouteVehiclePrices,
   transferRoutes,
   vehicleTypes,
 } from '../../db/schema';
 import { writeAudit } from '../../services/audit';
+import { routeImageStorageDir } from '../../services/uploads';
+import {
+  deleteRouteImageRow,
+  lockRouteImages,
+  routeImagesByRouteIds,
+} from '../../services/transfers/route-images';
 import {
   UNKNOWN_TRANSFER_ROUTE_MESSAGE,
   mergeTransferRoutePatch,
   upsertTransferRoute,
 } from '../../services/transfers/upsert-route';
 import { adminProcedure, router } from '../../trpc';
+
+/** The message every `images.*` mutation gives for an id that is not one of this route's own rows. */
+const UNKNOWN_IMAGE_MESSAGE = 'Unknown photo.';
 
 /**
  * Two aliases onto the SAME `transfer_places` table — mirrors
@@ -153,6 +168,11 @@ export const adminTransferRoutesRouter = router({
       });
     }
 
+    const imagesByRoute = await routeImagesByRouteIds(
+      db,
+      rows.map((row) => row.id),
+    );
+
     return rows.map((row) => {
       const prices: TransferRouteAdminVehiclePrice[] = types.map((type) => ({
         vehicleTypeId: type.id,
@@ -189,6 +209,7 @@ export const adminTransferRoutesRouter = router({
         pricingMode: row.pricingMode,
         minPayingPax: row.minPayingPax,
         prices,
+        images: imagesByRoute.get(row.id) ?? [],
       };
     });
   }),
@@ -386,4 +407,120 @@ export const adminTransferRoutesRouter = router({
       });
       return { ok: true as const };
     }),
+
+  /**
+   * The route's photo gallery (owner decision 2026-12-02). Upload is a
+   * plain Express route (`routers/transfer-route-images.ts` — it answers
+   * bytes, not JSON); everything else that touches a row with no file
+   * attached is a normal mutation here, same `toursPricing` gate as every
+   * other write on this router.
+   */
+  images: router({
+    /**
+     * The one field this screen edits directly. Reads the row's own
+     * `routeId` for the audit entity rather than trusting a second input
+     * field for it — there is exactly one route an image id can belong to.
+     */
+    updateAlt: adminProcedure('toursPricing')
+      .input(transferRouteImageAltInputSchema)
+      .mutation(async ({ input, ctx }) => {
+        await getDb().transaction(async (tx) => {
+          const [stored] = await tx
+            .select({ routeId: transferRouteImages.routeId })
+            .from(transferRouteImages)
+            .where(eq(transferRouteImages.id, input.id))
+            .for('update');
+          if (!stored) {
+            throw new TRPCError({ code: 'NOT_FOUND', message: UNKNOWN_IMAGE_MESSAGE });
+          }
+          await tx
+            .update(transferRouteImages)
+            .set({ altText: input.altText })
+            .where(eq(transferRouteImages.id, input.id));
+          await writeAudit(tx, {
+            actorType: 'user',
+            actorId: ctx.adminSession.subjectId,
+            action: 'transfer_route_image.alt_updated',
+            entity: 'transfer_route',
+            entityId: stored.routeId,
+            data: { imageId: input.id, altText: input.altText },
+          });
+        });
+        return { ok: true as const };
+      }),
+
+    /**
+     * The COMPLETE ordered id list, never a partial one (shared schema's own
+     * note). Refuses — writing nothing — when `orderedIds` is not exactly
+     * the stored set, the same "a hand-trimmed subset silently changes
+     * meaning" discipline `prices` is built on.
+     */
+    reorder: adminProcedure('toursPricing')
+      .input(transferRouteImageReorderInputSchema)
+      .mutation(async ({ input, ctx }) => {
+        await getDb().transaction(async (tx) => {
+          const existing = await lockRouteImages(tx, input.routeId);
+          const existingIds = new Set(existing.map((image) => image.id));
+          const givenIds = new Set(input.orderedIds);
+          const sameSet =
+            existingIds.size === givenIds.size && [...existingIds].every((id) => givenIds.has(id));
+          if (!sameSet) {
+            throw new TRPCError({
+              code: 'BAD_REQUEST',
+              message: 'This list must name exactly this route’s own photos.',
+            });
+          }
+          for (const [index, id] of input.orderedIds.entries()) {
+            await tx
+              .update(transferRouteImages)
+              .set({ sortOrder: index })
+              .where(eq(transferRouteImages.id, id));
+          }
+          await writeAudit(tx, {
+            actorType: 'user',
+            actorId: ctx.adminSession.subjectId,
+            action: 'transfer_route_image.reordered',
+            entity: 'transfer_route',
+            entityId: input.routeId,
+            data: { orderedIds: input.orderedIds },
+          });
+        });
+        return { ok: true as const };
+      }),
+
+    /**
+     * Row first, file second (this module's own `deleteRouteImageRow` doc
+     * comment) — the unlink happens AFTER the transaction commits, so a
+     * rolled-back delete never touches disk.
+     */
+    remove: adminProcedure('toursPricing')
+      .input(transferRouteImageDeleteInputSchema)
+      .mutation(async ({ input, ctx }) => {
+        const result = await getDb().transaction(async (tx) => {
+          const [stored] = await tx
+            .select({ routeId: transferRouteImages.routeId, path: transferRouteImages.path })
+            .from(transferRouteImages)
+            .where(eq(transferRouteImages.id, input.id))
+            .for('update');
+          if (!stored) {
+            throw new TRPCError({ code: 'NOT_FOUND', message: UNKNOWN_IMAGE_MESSAGE });
+          }
+          await deleteRouteImageRow(tx, { id: input.id, routeId: stored.routeId });
+          await writeAudit(tx, {
+            actorType: 'user',
+            actorId: ctx.adminSession.subjectId,
+            action: 'transfer_route_image.removed',
+            entity: 'transfer_route',
+            entityId: stored.routeId,
+            data: { imageId: input.id, path: stored.path },
+          });
+          return stored;
+        });
+        // `result.path` is the full PUBLIC path (`/api/route-photos/xxx.jpg`
+        // — see `routers/transfer-route-images.ts`'s own note); the file on
+        // disk is named by the bare filename only, so this takes just that.
+        await unlink(join(routeImageStorageDir(), basename(result.path))).catch(() => undefined);
+        return { ok: true as const };
+      }),
+  }),
 });

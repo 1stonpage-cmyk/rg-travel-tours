@@ -13,6 +13,7 @@ import { getDb } from '../db/client';
 import {
   destinations,
   transferPlaces,
+  transferRouteImages,
   transferRouteVehiclePrices,
   transferRoutes,
   vans,
@@ -270,6 +271,33 @@ describeWithDb('loadTransferRouteSeo — direction match', () => {
       const reverse = await loadTransferRouteSeo(reverseTransferRouteSlug(slug));
       expect(reverse!.imagePath).toBe('/placeholders/fixture-from.svg');
     } finally {
+      await cleanup();
+    }
+  });
+
+  it("the route's own cover photo wins over the dropoff place's destination photo, for BOTH directions", async () => {
+    try {
+      const toDestId = await makeDestination('/placeholders/fixture-to.svg');
+      const fromPlaceId = await makePlace({ name: `Cover Origin ${unique()}` });
+      const toPlaceId = await makePlace({
+        name: `Cover Destination ${unique()}`,
+        destinationId: toDestId,
+      });
+      const { slug, id: routeId } = await makeRoute({ fromPlaceId, toPlaceId });
+
+      await getDb()
+        .insert(transferRouteImages)
+        .values({ routeId, path: 'own-cover.jpg', altText: 'Owner-uploaded cover', sortOrder: 0 });
+
+      const forward = await loadTransferRouteSeo(slug);
+      expect(forward!.imagePath).toBe('own-cover.jpg');
+
+      const reverse = await loadTransferRouteSeo(reverseTransferRouteSlug(slug));
+      expect(reverse!.imagePath).toBe('own-cover.jpg');
+    } finally {
+      await getDb()
+        .delete(transferRouteImages)
+        .where(eq(transferRouteImages.path, 'own-cover.jpg'));
       await cleanup();
     }
   });

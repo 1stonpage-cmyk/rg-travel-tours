@@ -50,7 +50,6 @@ import type { PublicActiveVehicleType } from '@rg/shared';
 import { alias } from 'drizzle-orm/mysql-core';
 import { getDb } from '../../db/client';
 import {
-  destinations,
   transferPlaces,
   transferRouteVehiclePrices,
   transferRoutes,
@@ -58,6 +57,10 @@ import {
 } from '../../db/schema';
 import { cheapestActiveOneWayCentavosByRoute, transferRouteTitle } from '../../seo/resolvers';
 import { sellableVehiclesByType } from '../../services/transfers/capacity';
+import {
+  destinationPhotosByIds,
+  routeImagesByRouteIds,
+} from '../../services/transfers/route-images';
 import { publicProcedure, router } from '../../trpc';
 
 /**
@@ -78,9 +81,11 @@ export const transferRoutesRouter = router({
         fromPlaceId: fromPlace.id,
         fromPlaceName: fromPlace.name,
         fromPlaceType: fromPlace.placeType,
+        fromPlaceDestinationId: fromPlace.destinationId,
         toPlaceId: toPlace.id,
         toPlaceName: toPlace.name,
         toPlaceType: toPlace.placeType,
+        toPlaceDestinationId: toPlace.destinationId,
         reverseEnabled: transferRoutes.reverseEnabled,
         slug: transferRoutes.slug,
         estimatedDurationMinutes: transferRoutes.estimatedDurationMinutes,
@@ -150,6 +155,29 @@ export const transferRoutesRouter = router({
     // 1+N queries (one per route via `Promise.all`) rather than one.
     const cheapestByRouteId = await cheapestActiveOneWayCentavosByRoute(rows.map((row) => row.id));
 
+    // The route's own gallery, and the per-direction destination fallback —
+    // owner decision 2026-12-02. Batched the same way as every other lookup
+    // in this function.
+    const imagesByRoute = await routeImagesByRouteIds(
+      db,
+      rows.map((row) => row.id),
+    );
+    const destinationIds = [
+      ...new Set(
+        rows.flatMap((row) =>
+          [row.fromPlaceDestinationId, row.toPlaceDestinationId].filter(
+            (id): id is number => id !== null,
+          ),
+        ),
+      ),
+    ];
+    const destinationPhotos = await destinationPhotosByIds(db, destinationIds);
+    const fallbackImage = (destinationId: number | null) => {
+      if (destinationId === null) return null;
+      const photo = destinationPhotos.get(destinationId);
+      return photo ? { path: photo.path, altText: photo.alt } : null;
+    };
+
     const priceMap = new Map<
       string,
       { oneWayPriceCentavos: number; dayUsePriceCentavos: number }
@@ -216,6 +244,12 @@ export const transferRoutesRouter = router({
               cheapestOneWayCentavos: stableCheapestOneWayCentavos,
             })
           : null,
+        images: (imagesByRoute.get(row.id) ?? []).map((image) => ({
+          path: image.path,
+          altText: image.altText,
+        })),
+        toPlaceFallbackImage: fallbackImage(row.toPlaceDestinationId),
+        fromPlaceFallbackImage: fallbackImage(row.fromPlaceDestinationId),
       };
     });
   }),
@@ -290,25 +324,18 @@ export const transferRoutesRouter = router({
 
     const sellable = await sellableVehiclesByType(db);
 
-    // Destination photo lookup — `destinations` is the tour-destinations
-    // table; `toPlace.destinationId` is the nullable, informational-only
-    // cross-link (schema.ts's own note). A card whose `toPlace` has no linked
-    // destination gets `imagePath: null` and the client falls back to a
-    // placeholder — never a fabricated path.
+    // Cover image resolution (owner decision 2026-12-02): the route's own
+    // uploaded photo wins; a card whose route has none AND whose `toPlace`
+    // has no linked destination photo gets `imagePath: null` and the client
+    // renders the existing text placeholder — never a fabricated path.
+    const imagesByRoute = await routeImagesByRouteIds(
+      db,
+      rows.map((row) => row.id),
+    );
     const destinationIds = rows
       .map((row) => row.toPlaceDestinationId)
       .filter((id): id is number => id !== null);
-    const destinationImages =
-      destinationIds.length === 0
-        ? new Map<number, string | null>()
-        : new Map(
-            (
-              await db
-                .select({ id: destinations.id, imagePath: destinations.imagePath })
-                .from(destinations)
-                .where(inArray(destinations.id, destinationIds))
-            ).map((d) => [d.id, d.imagePath]),
-          );
+    const destinationPhotos = await destinationPhotosByIds(db, destinationIds);
 
     return rows.map((row) => {
       const offered = types
@@ -328,6 +355,10 @@ export const transferRoutesRouter = router({
       const cheapestOffer =
         offered.slice().sort((a, b) => a.priceCentavos - b.priceCentavos)[0] ?? null;
 
+      const cover = (imagesByRoute.get(row.id) ?? [])[0];
+      const destinationPhoto =
+        row.toPlaceDestinationId === null ? null : destinationPhotos.get(row.toPlaceDestinationId);
+
       return {
         id: row.id,
         slug: row.slug,
@@ -336,10 +367,8 @@ export const transferRoutesRouter = router({
         estimatedDurationMinutes: row.estimatedDurationMinutes,
         badge: row.homePageBadge,
         shortDescription: row.homePageShortDescription,
-        imagePath:
-          row.toPlaceDestinationId === null
-            ? null
-            : (destinationImages.get(row.toPlaceDestinationId) ?? null),
+        imagePath: cover ? cover.path : (destinationPhoto?.path ?? null),
+        imageAlt: cover ? cover.altText : (destinationPhoto?.alt ?? null),
         offeredVehicles: offered.map((o) => ({ name: o.name, slug: o.slug })),
         // Null only when NO vehicle type is offered at all (e.g. fleet fully
         // booked) — the card's price line then reads "Price unavailable" on

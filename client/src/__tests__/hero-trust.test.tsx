@@ -65,6 +65,9 @@ const MACTAN: TransferRoutePublicRow = {
   minPayingPax: 1,
   pageTitle: 'Mactan-Cebu International Airport to Moalboal Private Transfer',
   reversePageTitle: null,
+  images: [],
+  toPlaceFallbackImage: null,
+  fromPlaceFallbackImage: null,
   vehiclePrices: [
     {
       vehicleTypeId: 1,

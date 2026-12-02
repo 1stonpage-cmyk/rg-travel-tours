@@ -379,6 +379,38 @@ export const transferRoutes = mysqlTable(
 );
 
 /**
+ * A route's photo gallery (owner decision 2026-12-02, "Admin → Transfer
+ * routes: upload photos per route"). Mirrors `tourImages` exactly: plain
+ * RESTRICT reference, `alt` (here `altText`) `NOT NULL`, `sortOrder` decides
+ * both which photo is the cover (lowest `sortOrder`, index 0) and the
+ * thumbnail-strip order. Max 6 per route is enforced by the upload route,
+ * not here — a DB CHECK can't count sibling rows.
+ *
+ * No `width`/`height` columns, unlike `tourImages`: CLAUDE.md's "prefer
+ * simple solutions" argues against hand-rolling an image-header dimension
+ * parser for a no-new-dependency upload path. Layout shift is prevented by a
+ * fixed-aspect-ratio frame on every surface that renders one of these
+ * (`aspect-[4/3]`), the same technique `MostVisited.tsx` already uses for
+ * `destinations.image_path`, which has no dimension columns either.
+ */
+export const transferRouteImages = mysqlTable(
+  'transfer_route_images',
+  {
+    id: int('id').autoincrement().primaryKey(),
+    routeId: int('route_id')
+      .notNull()
+      .references(() => transferRoutes.id),
+    path: varchar('path', { length: 300 }).notNull(),
+    altText: varchar('alt_text', { length: 300 }).notNull(),
+    sortOrder: int('sort_order').notNull().default(0),
+    createdAt: datetime('created_at', { mode: 'date' })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [index('transfer_route_images_route_sort_idx').on(t.routeId, t.sortOrder)],
+);
+
+/**
  * Per-vehicle-type prices for a route. **At most one row per `(route,
  * vehicleTypeId)`, zero or more rows total per route — "no row = that type
  * isn't offered on this route"** (owner decision 2026-11-08, reversing the

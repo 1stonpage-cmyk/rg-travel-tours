@@ -537,3 +537,40 @@
     transform: none;
   }
 }
+
+/*
+ * Route photo hover zoom + expand icon (owner decision 2026-12-02, "Admin →
+ * Transfer routes: upload photos per route"). A named class pair rather
+ * than Tailwind's bare `group-hover:` (`TourCard.tsx`'s own pattern)
+ * because the spec requires the zoom to fire only under a REAL pointer —
+ * `@media (hover: hover)` — never a touch tap, which leaves `:hover` stuck
+ * on a touch device until the next tap elsewhere. That guard has to live in
+ * real CSS to be provable: jsdom has no `matchMedia` worth trusting
+ * (`EntityForm.tsx`/`CatalogPreview.tsx` both guard around this already),
+ * so the test for it reads this file's own source, the same way
+ * `contrast.test.ts` reads `index.css` instead of a fixture.
+ */
+.route-photo-img {
+  transition: transform 200ms ease-out;
+}
+.route-photo-expand {
+  transition: opacity 200ms ease-out;
+}
+/* Keyboard focus reveals the expand affordance regardless of hover capability. */
+.route-photo-frame:focus-visible .route-photo-expand {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .route-photo-frame:hover .route-photo-img {
+    transform: scale(1.08);
+  }
+  .route-photo-frame:hover .route-photo-expand {
+    opacity: 1;
+  }
+}
+/* "disabled under prefers-reduced-motion (no zoom, icon still shown)" — the icon rule above is untouched. */
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .route-photo-frame:hover .route-photo-img {
+    transform: none;
+  }
+}

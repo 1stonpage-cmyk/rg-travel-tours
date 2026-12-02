@@ -507,7 +507,55 @@ export interface TransferRouteAdminRow {
   minPayingPax: number;
   /** Every ACTIVE vehicle type, in sort order. `price: null` means "not offered". */
   prices: TransferRouteAdminVehiclePrice[];
+  /** The route's own photo gallery, in `sortOrder` — index 0 is the cover. Owner decision 2026-12-02. */
+  images: TransferRouteImageAdminRow[];
 }
+
+/**
+ * One row of a route's photo gallery, as the admin screen needs it — the
+ * stored id (for reorder/remove/alt-text edits), the public `path` (for the
+ * preview `<img>`), and the alt text.
+ */
+export interface TransferRouteImageAdminRow {
+  id: number;
+  path: string;
+  altText: string;
+  sortOrder: number;
+}
+
+/** A route may carry at most this many photos — enforced by the upload route, not the schema. */
+export const MAX_TRANSFER_ROUTE_IMAGES = 6;
+
+/** `admin.transferRoutes.images.updateAlt` — the alt text is the one field this screen edits directly (reorder/remove are their own, id-only inputs). */
+export const transferRouteImageAltInputSchema = z
+  .object({
+    id: z.number().int().positive(),
+    altText: z.string().trim().min(1, 'Enter alt text for this photo.').max(300),
+  })
+  .strict();
+export type TransferRouteImageAltInput = z.infer<typeof transferRouteImageAltInputSchema>;
+
+/** `admin.transferRoutes.images.remove` */
+export const transferRouteImageDeleteInputSchema = z
+  .object({ id: z.number().int().positive() })
+  .strict();
+export type TransferRouteImageDeleteInput = z.infer<typeof transferRouteImageDeleteInputSchema>;
+
+/**
+ * `admin.transferRoutes.images.reorder` — the COMPLETE ordered list of a
+ * route's image ids, lowest index first. The same "complete card, never a
+ * trimmed subset" discipline `prices` uses: a partial list would leave the
+ * omitted rows' `sortOrder` ambiguous, so the mutation refuses one that does
+ * not contain exactly the stored set (checked server-side, where the stored
+ * set is known).
+ */
+export const transferRouteImageReorderInputSchema = z
+  .object({
+    routeId: z.number().int().positive(),
+    orderedIds: z.array(z.number().int().positive()).min(1),
+  })
+  .strict();
+export type TransferRouteImageReorderInput = z.infer<typeof transferRouteImageReorderInputSchema>;
 
 // ---------------------------------------------------------------------------
 // Quote & convert — turning a `transfer_custom` inquiry into a real booking

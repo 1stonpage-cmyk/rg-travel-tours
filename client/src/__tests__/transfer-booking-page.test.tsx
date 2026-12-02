@@ -47,6 +47,9 @@ const MACTAN: TransferRoutePublicRow = {
   minPayingPax: 1,
   pageTitle: 'Mactan-Cebu International Airport to Moalboal Private Transfer',
   reversePageTitle: null,
+  images: [],
+  toPlaceFallbackImage: null,
+  fromPlaceFallbackImage: null,
   vehiclePrices: [
     {
       vehicleTypeId: 1,
@@ -1809,6 +1812,10 @@ describe('TransferBookingPage — "Ask on WhatsApp" builds the full-details mess
     const text = askOnWhatsappText();
     expect(text).not.toContain('Travel date:');
     expect(text).not.toContain('Flight:');
+    // Luggage was never touched — still its default 0 — and 0 bags must
+    // drop the line exactly like any other unknown token (owner-reported
+    // fix, Task 1E): "Bags: 0" is not the same claim as "no bags known".
+    expect(text).not.toContain('Bags:');
     // What IS known at this point still renders.
     expect(text).toContain('Route: Mactan-Cebu International Airport → Moalboal');
     expect(text).toContain('Trip type: Airport transfer');
@@ -1836,6 +1843,37 @@ describe('TransferBookingPage — "Ask on WhatsApp" builds the full-details mess
     await user.click(vanRadio);
 
     expect(askOnWhatsappText()).not.toContain('Flight: \n');
+  });
+
+  /**
+   * Task 1E (owner-reported, 2026-12-02): "Bags: 0" used to render literally
+   * — `String(0)` is `'0'`, not an empty string, so `buildWithDetailsMessage`
+   * saw a "known" value and kept the line. Explicitly typing 1 bag, then
+   * changing it back to 0, proves this is live state tracking and not just
+   * "the field was never touched".
+   */
+  it('"Bags: 0" never appears — 0 bags drops the line like any other empty token', async () => {
+    mockTrpc({
+      'transferRoutes.list': [MACTAN],
+      'checkout.quoteTransfer': quoteByVehicleTypeId,
+      'settings.get': settingsWithTemplate(FULL_TEMPLATE),
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await selectTypeAndRoute(user);
+    const vanRadio = await screen.findByRole('radio', { name: /^van/i });
+    await waitFor(() => expect(vanRadio).not.toBeDisabled());
+    await user.click(vanRadio);
+
+    const form = await screen.findByRole('form', { name: /transfer booking form/i });
+    const luggageInput = within(form).getByLabelText(/luggage \(bags\)/i);
+    fireEvent.change(luggageInput, { target: { value: '1' } });
+    expect(askOnWhatsappText()).toContain('Bags: 1');
+
+    fireEvent.change(luggageInput, { target: { value: '0' } });
+    const text = askOnWhatsappText();
+    expect(text).not.toContain('Bags:');
+    expect(text).not.toContain('Bags: 0');
   });
 
   it('uses settings.whatsappMessage.withDetails — changing the template changes the output', async () => {
