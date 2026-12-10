@@ -16,9 +16,9 @@ Pickup is from the arrivals area at Mactan-Cebu International Airport. If the tr
 
 ## Reverse — /transfers/oslob-to-mactan-airport
 
-### Intro (reverse direction) — 132 words
+### Intro (reverse direction) — 136 words
 
-After a morning with Oslob's whale sharks, the drive back north to Mactan-Cebu International Airport covers the same three and a half hours, usually with most of the day still ahead rather than behind, a different rhythm from the pre-dawn leg down. That gives more room to plan, but it's still worth booking against your actual flight time. A van (up to 12) or an SUV (up to 4) makes the return, priced per vehicle. Tours can run longer than expected once everyone's dried off and eaten, so free cancellation up to 24 hours before your scheduled pickup covers a return time that needs to shift. The ride itself runs back up the coast without the pre-dawn start the trip down needed. [CONFIRM: typical buffer between tour end and recommended pickup time].
+After a morning with Oslob's whale sharks, the drive back north to Mactan-Cebu International Airport covers the same three and a half hours, usually with most of the day still ahead rather than behind — a different rhythm from however early the leg down began. That gives more room to plan, but it's still worth booking against your actual flight time. A van (up to 12) or an SUV (up to 4) makes the return, priced per vehicle. Tours can run longer than expected once everyone's dried off and eaten, so free cancellation up to 24 hours before your scheduled pickup covers a return time that needs to shift. The ride itself runs back up the coast without needing whatever early start the trip down required. [CONFIRM: typical buffer between tour end and recommended pickup time].
 
 ### Pickup notes (reverse direction)
 
