@@ -88,6 +88,7 @@ export default function SiteFooter() {
    */
   const { reopen: reopenCookieSettings } = useConsent();
   const { data: settings } = trpc.settings.get.useQuery();
+  const { data: transferRoutes } = trpc.transferRoutes.list.useQuery();
   // Owner decision 2026-11-27 ("hide call numbers"): the owner works at sea
   // and cannot take calls/SMS. See @/lib/contact-visibility for the default.
   const showCallNumbers = useShowCallNumbers();
@@ -119,9 +120,28 @@ export default function SiteFooter() {
   const whatsapp = settings?.contact.whatsapp ?? '';
   const viber = settings?.contact.viber ?? '';
 
+  /**
+   * Every /transfers/:slug page — the FORWARD half of the sitemap's URLs
+   * only (owner decision D3, 2026-12-10, route-links batch — overriding
+   * this task's original brief, which also listed each reverseEnabled
+   * route's reverse page here). A reverse route page stays reachable from
+   * its own forward page's cross-link and from /transfer's hub, so nothing
+   * here is actually unreachable; the footer just doesn't double every row.
+   *
+   * Real <a href> via <Link>, never onClick navigation: a crawler follows
+   * the href and nothing else. Empty until the query resolves, and the
+   * whole column is omitted when there is nothing to list — a footer
+   * heading with no items under it is the same mistake the Accreditation
+   * column above already avoids.
+   */
+  const routeLinks = (transferRoutes ?? []).map((route) => ({
+    href: `/transfers/${route.slug}`,
+    label: `${route.fromPlace.name} to ${route.toPlace.name}`,
+  }));
+
   return (
     <footer className="bg-brand-blue-950 text-brand-blue-100 mt-16">
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-4 lg:px-8">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-5 lg:px-8">
         <div className="lg:col-span-2">
           <img
             src="/brand/travelsugbo-logo-horizontal-white.png"
@@ -259,6 +279,28 @@ export default function SiteFooter() {
             ))}
           </ul>
         </nav>
+
+        {routeLinks.length > 0 && (
+          <nav aria-label="Popular routes">
+            <p className="text-brand-gold-300 text-sm font-semibold uppercase tracking-wider">
+              Popular routes
+            </p>
+            <ul className="mt-4 space-y-1 text-sm">
+              {routeLinks.map((link) => (
+                <li key={link.href}>
+                  <Link to={link.href} className="flex min-h-11 items-center hover:underline">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 text-sm">
+              <Link to="/transfer" className="flex min-h-11 items-center hover:underline">
+                All transfers
+              </Link>
+            </p>
+          </nav>
+        )}
 
         <div>
           {/*

@@ -54,7 +54,7 @@
  * output-typing machinery, so the server-shape interfaces apply here
  * exactly as declared.
  */
-import type { TransferRouteHomeCard } from '@rg/shared';
+import type { TransferRouteHomeCard, TransferRoutePublicRow } from '@rg/shared';
 import type { SettingsPayload } from '../../../../server/src/content/settings';
 import type { Destination } from '../../../../server/src/routers/public/destinations';
 import type { PackageListItem } from '../../../../server/src/routers/public/packages';
@@ -711,4 +711,125 @@ export const TRANSFER_HOME_CARDS_FIXTURE: TransferRouteHomeCard[] = [
     offeredVehicles: [{ name: 'SUV', slug: 'suv' }],
     cheapestOneWay: { vehicleTypeName: 'SUV', priceCentavos: 320_000, pricingMode: 'per_vehicle' },
   },
+];
+
+/**
+ * `transferRoutes.list` rows for `/transfers/:slug` (TransferRoutePage) and
+ * the footer's "Popular routes" list — moved here from
+ * `transfer-route-page.test.tsx` (route-links-and-content batch, Task 1)
+ * rather than duplicated, per the plan's "no second fixture" rule.
+ */
+export const REVERSIBLE: TransferRoutePublicRow = {
+  id: 1,
+  fromPlace: { id: 10, name: 'Mactan-Cebu International Airport', placeType: 'airport' },
+  toPlace: { id: 11, name: 'Moalboal', placeType: 'destination' },
+  reverseEnabled: true,
+  slug: 'mactan-airport-to-moalboal',
+  estimatedDurationMinutes: 150,
+  freeCancelHours: 24,
+  inclusionsText: null,
+  exclusionsText: null,
+  pricingMode: 'per_vehicle',
+  minPayingPax: 1,
+  pageTitle: 'Mactan-Cebu International Airport to Moalboal Private Transfer — from ₱2,500',
+  reversePageTitle: 'Moalboal to Mactan-Cebu International Airport Private Transfer — from ₱2,500',
+  images: [],
+  toPlaceFallbackImage: null,
+  fromPlaceFallbackImage: null,
+  vehiclePrices: [
+    {
+      vehicleTypeId: 1,
+      vehicleTypeName: 'Van',
+      slug: 'van',
+      oneWayPriceCentavos: 250_000,
+      dayUsePriceCentavos: 500_000,
+      defaultSeats: 10,
+    },
+  ],
+};
+
+export const NON_REVERSIBLE: TransferRoutePublicRow = {
+  id: 2,
+  fromPlace: { id: 10, name: 'Mactan-Cebu International Airport', placeType: 'airport' },
+  toPlace: { id: 12, name: 'Oslob', placeType: 'destination' },
+  reverseEnabled: false,
+  slug: 'mactan-airport-to-oslob',
+  estimatedDurationMinutes: 180,
+  freeCancelHours: 24,
+  inclusionsText: null,
+  exclusionsText: null,
+  pricingMode: 'per_vehicle',
+  minPayingPax: 1,
+  pageTitle: 'Mactan-Cebu International Airport to Oslob Private Transfer — from ₱3,200',
+  reversePageTitle: null,
+  images: [],
+  toPlaceFallbackImage: null,
+  fromPlaceFallbackImage: null,
+  vehiclePrices: [
+    {
+      vehicleTypeId: 1,
+      vehicleTypeName: 'Van',
+      slug: 'van',
+      oneWayPriceCentavos: 320_000,
+      dayUsePriceCentavos: 600_000,
+      defaultSeats: 10,
+    },
+  ],
+};
+
+/** Shares `fromPlace` (Mactan Airport) with both routes above — a related route. */
+export const RELATED: TransferRoutePublicRow = {
+  id: 3,
+  fromPlace: { id: 10, name: 'Mactan-Cebu International Airport', placeType: 'airport' },
+  toPlace: { id: 13, name: 'Cebu City', placeType: 'destination' },
+  reverseEnabled: false,
+  slug: 'mactan-airport-to-cebu-city',
+  estimatedDurationMinutes: 40,
+  freeCancelHours: 24,
+  inclusionsText: null,
+  exclusionsText: null,
+  pricingMode: 'per_vehicle',
+  minPayingPax: 1,
+  pageTitle: 'Mactan-Cebu International Airport to Cebu City Private Transfer',
+  reversePageTitle: null,
+  images: [],
+  toPlaceFallbackImage: null,
+  fromPlaceFallbackImage: null,
+  vehiclePrices: [],
+};
+
+/**
+ * Shares ONLY `dropoffPlace` (Moalboal, id 11) with the REVERSIBLE route's
+ * forward view — nothing in common with `pickupPlace` (Mactan Airport,
+ * id 10). Final review fix 1: the related-routes filter used to match a
+ * route sharing EITHER endpoint with EITHER of the page's two places, which
+ * would list this route under the heading "Other transfers from
+ * Mactan-Cebu International Airport" — a false claim, since this route
+ * never touches the airport at all.
+ */
+export const UNRELATED_SHARES_DROPOFF_ONLY: TransferRoutePublicRow = {
+  id: 4,
+  fromPlace: { id: 11, name: 'Moalboal', placeType: 'destination' },
+  toPlace: { id: 14, name: 'Badian', placeType: 'destination' },
+  reverseEnabled: false,
+  slug: 'moalboal-to-badian',
+  estimatedDurationMinutes: 30,
+  freeCancelHours: 24,
+  inclusionsText: null,
+  exclusionsText: null,
+  pricingMode: 'per_vehicle',
+  minPayingPax: 1,
+  pageTitle: 'Moalboal to Badian Private Transfer',
+  reversePageTitle: null,
+  images: [],
+  toPlaceFallbackImage: null,
+  fromPlaceFallbackImage: null,
+  vehiclePrices: [],
+};
+
+export const TRANSFER_ROUTES_FIXTURE: TransferRoutePublicRow[] = [
+  REVERSIBLE,
+  NON_REVERSIBLE,
+  RELATED,
+  UNRELATED_SHARES_DROPOFF_ONLY,
 ];
