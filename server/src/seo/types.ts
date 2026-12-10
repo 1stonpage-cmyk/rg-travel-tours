@@ -56,6 +56,17 @@ export type PageMeta = {
    * `index,follow` is the crawler default and needs no markup.
    */
   robots: 'index,follow' | 'noindex,nofollow';
+  /**
+   * Internal links to place in the shell's body as crawler/no-JS fallback
+   * content INSIDE `<div id="root">` (2026-12-10). Plain text only — see
+   * this module's header note: a resolver never returns markup, so
+   * `render.ts` assembles and escapes these.
+   *
+   * Empty for the three app surfaces and for a 404: `appSurfaceMeta` must
+   * stay pure and synchronous with no database read, so `/driver`,
+   * `/admin` and `/portal` still answer when MySQL is down.
+   */
+  bodyLinks: { href: string; label: string }[];
 };
 
 /**

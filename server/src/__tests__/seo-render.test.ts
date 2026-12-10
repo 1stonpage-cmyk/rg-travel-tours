@@ -25,6 +25,7 @@ const META: PageMeta = {
   preload: null,
   status: 200,
   robots: 'index,follow',
+  bodyLinks: [],
 };
 
 describe('injectMeta', () => {

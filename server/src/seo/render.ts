@@ -117,6 +117,39 @@ function insertIntoHead(html: string, markup: string): string {
   return `${html.slice(0, match.index)}${markup}\n  ${html.slice(match.index)}`;
 }
 
+/** `<div id="root">`, with or without other attributes. */
+const ROOT_OPEN_PATTERN = /<div\s[^>]*id=["']root["'][^>]*>/i;
+
+/**
+ * Fallback content for crawlers and no-JS visitors, placed INSIDE #root.
+ *
+ * React's `createRoot().render()` replaces the container's children on
+ * mount, so a visitor with JS never sees this and `SiteFooter` carries the
+ * same links in the rendered DOM. Placing it AFTER #root instead would
+ * leave a visible duplicate list on the page for everyone.
+ *
+ * Escaped here, like every other value this module writes: a label is a
+ * place name an admin can edit, which is content, not trusted markup.
+ */
+function buildBodyFallback(links: PageMeta['bodyLinks']): string {
+  if (links.length === 0) return '';
+  const items = links
+    .map(
+      (link) =>
+        `<li><a href="${escapeHtmlAttribute(link.href)}">${escapeHtmlAttribute(link.label)}</a></li>`,
+    )
+    .join('');
+  return `<nav aria-label="Transfer routes"><ul>${items}</ul></nav>`;
+}
+
+function insertIntoRoot(html: string, markup: string): string {
+  if (!markup) return html;
+  const match = ROOT_OPEN_PATTERN.exec(html);
+  if (!match) return html;
+  const end = match.index + match[0].length;
+  return `${html.slice(0, end)}${markup}${html.slice(end)}`;
+}
+
 /**
  * Returns `html` with `meta` applied: the existing title and description are
  * REPLACED (never duplicated — two titles is a real SEO defect), and the
@@ -138,5 +171,6 @@ export function injectMeta(html: string, meta: PageMeta): string {
     ? out.replace(DESCRIPTION_PATTERN, descriptionTag)
     : insertIntoHead(out, `${descriptionTag}\n    `);
 
-  return insertIntoHead(out, buildHeadTags(meta).join('\n    '));
+  const withHead = insertIntoHead(out, buildHeadTags(meta).join('\n    '));
+  return insertIntoRoot(withHead, buildBodyFallback(meta.bodyLinks));
 }

@@ -695,6 +695,7 @@ export function notFoundMeta(pathname: string): PageMeta {
     preload: null,
     status: 404,
     robots: 'noindex,nofollow',
+    bodyLinks: [],
   };
 }
 
@@ -799,6 +800,7 @@ export function appSurfaceMeta(pathname: string): PageMeta | null {
     preload: null,
     status: 200,
     robots: 'noindex,nofollow',
+    bodyLinks: [],
   };
 }
 
@@ -826,6 +828,7 @@ const resolveHome: Resolver = async () => {
     preload: HERO_PRELOAD,
     status: 200,
     robots: 'index,follow',
+    bodyLinks: [],
   };
 };
 
@@ -854,6 +857,7 @@ const resolveTransfer: Resolver = async () => {
     preload: null,
     status: 200,
     robots: 'index,follow',
+    bodyLinks: [],
   };
 };
 
@@ -889,6 +893,7 @@ const resolveToursIndex: Resolver = async () => {
     preload: null,
     status: 200,
     robots: 'index,follow',
+    bodyLinks: [],
   };
 };
 
@@ -943,6 +948,7 @@ function resolveLegal(page: keyof typeof LEGAL_PAGES): Resolver {
       preload: null,
       status: 200,
       robots: 'index,follow',
+      bodyLinks: [],
     };
   };
 }
@@ -974,6 +980,7 @@ const resolvePhotoCredits: Resolver = async () => ({
   preload: null,
   status: 200,
   robots: 'noindex,nofollow',
+  bodyLinks: [],
 });
 
 const resolveTour: Resolver = async (params) => {
@@ -1023,6 +1030,7 @@ const resolveTour: Resolver = async (params) => {
     preload: null,
     status: 200,
     robots: 'index,follow',
+    bodyLinks: [],
   };
 };
 
@@ -1072,6 +1080,7 @@ const resolvePackage: Resolver = async (params) => {
     preload: null,
     status: 200,
     robots: 'index,follow',
+    bodyLinks: [],
   };
 };
 
@@ -1127,6 +1136,7 @@ const resolveTransferRoute: Resolver = async (params) => {
     preload: null,
     status: 200,
     robots: 'index,follow',
+    bodyLinks: [],
   };
 };
 
@@ -1211,6 +1221,47 @@ export function matchRoute(pathname: string): RouteMatch | null {
 }
 
 /**
+ * The route links placed in the shell's body (2026-12-10). The SAME set the
+ * sitemap lists, read through the same helper (`loadActiveTransferRouteRows`,
+ * defined in this file and reused by `seo/sitemap.ts`), so "every route URL
+ * in the sitemap is linked" cannot quietly become false.
+ *
+ * This block is a fallback, not cloaking, because every href it emits is
+ * already reachable from RENDERED content somewhere on the site: the
+ * forward URLs and `/transfer` from `SiteFooter`'s "Popular routes" column
+ * on every public page, and each reverse URL from its own forward route
+ * page's existing reverse link (`TransferRoutePage.tsx`'s `otherSlug` link)
+ * and from `/transfer`'s "All transfer routes" hub. It disappears on
+ * hydration — `createRoot().render()` replaces `#root`'s children — which is
+ * also why `render.ts` places it INSIDE `#root` and never after it.
+ *
+ * Fails SOFT and returns `[]` on any error: `html.ts` falls back to the
+ * wholly UN-injected shell when meta resolution throws, so a database
+ * hiccup here would otherwise cost the page its entire head to add nothing.
+ */
+async function crawlableRouteLinks(): Promise<PageMeta['bodyLinks']> {
+  try {
+    const rows = await loadActiveTransferRouteRows();
+    const links: PageMeta['bodyLinks'] = [{ href: '/transfer', label: 'All transfers' }];
+    for (const row of rows) {
+      links.push({
+        href: `/transfers/${row.slug}`,
+        label: `${row.fromPlaceName} to ${row.toPlaceName}`,
+      });
+      if (row.reverseEnabled) {
+        links.push({
+          href: `/transfers/${reverseTransferRouteSlug(row.slug)}`,
+          label: `${row.toPlaceName} to ${row.fromPlaceName}`,
+        });
+      }
+    }
+    return links;
+  } catch {
+    return [];
+  }
+}
+
+/**
  * The one entry point both injection surfaces call: pathname in, `PageMeta`
  * out, 404 meta for anything that does not resolve. Never throws for an
  * unknown path — only a database failure can throw, and both callers treat
@@ -1240,9 +1291,18 @@ export async function resolvePage(pathname: string): Promise<PageMeta> {
   const match = matchRoute(pathname);
   if (!match) return notFoundMeta(pathname);
 
-  const meta = await match.resolve(match.params);
+  const [meta, bodyLinks] = await Promise.all([
+    match.resolve(match.params),
+    crawlableRouteLinks(),
+  ]);
+  // Only a matched, resolved (status 200) route carries the body fallback —
+  // a 404 from inside a resolver (e.g. a hidden tour) gets none, same as
+  // `notFoundMeta` itself.
+  const withLinks = { ...meta, bodyLinks: meta.status === 200 ? bodyLinks : [] };
   // Fails closed: an unreadable flag resolves to "unverified" (see
   // readContentUnverified), so the shell is served noindex rather than
   // indexable-by-accident.
-  return (await readContentUnverified()) ? { ...meta, robots: 'noindex,nofollow' } : meta;
+  return (await readContentUnverified())
+    ? { ...withLinks, robots: 'noindex,nofollow' }
+    : withLinks;
 }
