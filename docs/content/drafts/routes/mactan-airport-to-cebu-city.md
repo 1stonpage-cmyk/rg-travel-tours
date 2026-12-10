@@ -22,4 +22,4 @@ The return trip — Cebu City back to Mactan-Cebu International Airport — is t
 
 ### Pickup notes (reverse direction)
 
-Pickup is from wherever you're staying in Cebu City — a hotel, residence, or other address given at booking. [CONFIRM: how far ahead the driver confirms the pickup address or calls to coordinate]. Because the drive to the airport is short but city traffic isn't, [CONFIRM: recommended check-in buffer the pickup time should allow for].
+Pickup is from wherever you're staying in Cebu City — a hotel, residence, or other address. [CONFIRM: whether that address is given at booking, and how far ahead the driver confirms it or calls to coordinate]. Because the drive to the airport is short but city traffic isn't, [CONFIRM: recommended check-in buffer the pickup time should allow for].

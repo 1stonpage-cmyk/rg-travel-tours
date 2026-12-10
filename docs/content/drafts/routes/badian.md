@@ -17,9 +17,9 @@ Pickup is from the arrivals area at Mactan-Cebu International Airport for the ru
 
 ## Reverse — /transfers/badian-return
 
-### Intro (reverse direction) — 151 words
+### Intro (reverse direction) — 147 words
 
-The return from Badian to Mactan-Cebu International Airport is the same three-and-a-half-hour drive, this time covering the end of a long, wet day rather than the start of one. As with the trip down, fuel and toll fees are already included in the fare for this route, so the price booked at the start of the day is the price paid at the end of it. A van (up to 12) or an SUV (up to 4) makes the trip back, priced per vehicle. Days built around canyoneering rarely finish exactly on schedule, so free cancellation up to 24 hours before your scheduled pickup leaves room to push the return later if needed. By the time this drive ends at Mactan-Cebu International Airport, there's been enough time on the road to dry off and pack away the day's gear. [CONFIRM: how pickup timing is coordinated with a specific tour operator's schedule].
+The return from Badian to Mactan-Cebu International Airport is the same three-and-a-half-hour drive, this time covering the end of a long, wet day rather than the start of one. As with the trip down, fuel and toll fees are already included in the fare for this route, so the price booked at the start of the day is the price paid at the end of it. A van (up to 12) or an SUV (up to 4) makes the trip back, priced per vehicle. Days built around canyoneering rarely finish exactly on schedule, so free cancellation up to 24 hours before your scheduled pickup leaves room to push the return later if needed. The drive back is the switch from canyon trail to check-in, ending at Mactan-Cebu International Airport rather than back at the falls. [CONFIRM: how pickup timing is coordinated with a specific tour operator's schedule].
 
 ### Pickup notes (reverse direction)
 

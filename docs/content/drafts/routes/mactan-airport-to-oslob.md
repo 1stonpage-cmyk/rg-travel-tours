@@ -22,4 +22,4 @@ After a morning with Oslob's whale sharks, the drive back north to Mactan-Cebu I
 
 ### Pickup notes (reverse direction)
 
-Pickup is from wherever you're based in Oslob after the morning's tour — a resort, homestay, or other address given at booking. [CONFIRM: how pickup time is set relative to when the tour actually finishes]. From there it's three and a half hours back to the airport, so [CONFIRM: recommended buffer before check-in].
+Pickup is from wherever you're based in Oslob after the morning's tour — a resort, homestay, or other address. [CONFIRM: whether that address is given at booking, and how pickup time is set relative to when the tour actually finishes]. From there it's three and a half hours back to the airport, so [CONFIRM: recommended buffer before check-in].

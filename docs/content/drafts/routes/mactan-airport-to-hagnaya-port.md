@@ -22,4 +22,4 @@ Coming back from the islands, this leg runs the same three hours from Hagnaya Po
 
 ### Pickup notes (reverse direction)
 
-Pickup is from Hagnaya Port once you've disembarked, rather than from an address booked in advance. [CONFIRM: exact meeting point at the port and how the driver identifies you among arriving passengers]. Boat arrivals run on their own schedule, so [CONFIRM: how far ahead the driver needs notice of your actual landing time].
+Pickup is from Hagnaya Port once you've disembarked. [CONFIRM: exact meeting point at the port and how the driver identifies you among arriving passengers]. Boat arrivals run on their own schedule, so [CONFIRM: how far ahead the driver needs notice of your actual landing time].

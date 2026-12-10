@@ -16,10 +16,10 @@ Pickup is from the arrivals area at Mactan-Cebu International Airport. [CONFIRM:
 
 ## Reverse — /transfers/moalboal-to-mactan-airport
 
-### Intro (reverse direction) — 138 words
+### Intro (reverse direction) — 139 words
 
-The drive back from Moalboal to Mactan-Cebu International Airport retraces the same three hours up the coast — this leg comes at the end of your time diving, not the start of a trip. Book the return the way you booked the trip down: a van for up to 12 or an SUV for up to 4, priced per vehicle either way, but plan the pickup time against your flight rather than against checkout. Dive mornings run long, and schedules shift, so free cancellation up to 24 hours before your scheduled pickup is there if the last day needs rearranging. The drive back gives enough time to dry off gear and switch out of dive mode, ending at Mactan-Cebu International Airport rather than back at the dive shop. [CONFIRM: exact pickup point for a specific resort or dive shop].
+The drive back from Moalboal to Mactan-Cebu International Airport retraces the same three hours up the coast — this leg comes at the end of your time diving, not the start of a trip. Book the return the way you booked the trip down: a van for up to 12 or an SUV for up to 4, priced per vehicle either way, but plan the pickup time against your flight rather than against checkout. Dive mornings run long, and schedules shift, so free cancellation up to 24 hours before your scheduled pickup is there if the last day needs rearranging. The three-hour drive back works as a long surface interval, time enough to switch out of dive mode before stepping back into an airport instead of a dive shop. [CONFIRM: exact pickup point for a specific resort or dive shop].
 
 ### Pickup notes (reverse direction)
 
-Pickup is from your resort or accommodation in Moalboal — give the exact address at booking. [CONFIRM: how far ahead the driver confirms pickup, and whether a landmark is needed for smaller properties]. Since the drive back is three hours, [CONFIRM: recommended buffer before check-in it should allow for].
+Pickup is from your resort or accommodation in Moalboal. [CONFIRM: whether the exact address can be given at booking, how far ahead the driver confirms pickup, and whether a landmark is needed for smaller properties]. Since the drive back is three hours, [CONFIRM: recommended buffer before check-in it should allow for].

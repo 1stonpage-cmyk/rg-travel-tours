@@ -6,9 +6,9 @@ free cancellation up to 24 hours before pickup.
 
 ## Forward — /transfers/cebu-pier-1-to-moalboal
 
-### Intro (forward direction) — 132 words
+### Intro (forward direction) — 138 words
 
-Arriving at Cebu Pier 1 by inter-island ferry puts you in the middle of Cebu City, rather than at the airport. From there it's about a three-hour drive across the island to Moalboal's dive coast, known for its sardine run just offshore. Booking ahead matters just as much here: a van (up to 12) or an SUV (up to 4), priced per vehicle. Ferry arrivals can run behind schedule, so free cancellation up to 24 hours before your scheduled pickup covers a sailing that doesn't land on time. Once you're off the boat and on the road, it's a direct crossing to the opposite coast, ending wherever you're staying along Moalboal's coastline. [CONFIRM: exact meeting point at Pier 1, and the pickup procedure at a working seaport rather than an airport terminal].
+Arriving at Cebu Pier 1 by inter-island ferry puts you in the middle of Cebu City, rather than at the airport. From there it's about a three-hour drive across the island to Moalboal's dive coast, known for its sardine run just offshore. It's worth booking the vehicle ahead rather than arranging one once you've disembarked: a van (up to 12) or an SUV (up to 4), priced per vehicle. Ferry arrivals can run behind schedule, so free cancellation up to 24 hours before your scheduled pickup covers a sailing that doesn't land on time. Once you're off the boat and on the road, it's a direct crossing to the opposite coast, ending wherever you're staying along Moalboal's coastline. [CONFIRM: exact meeting point at Pier 1, and the pickup procedure at a working seaport rather than an airport terminal].
 
 ### Pickup notes (forward direction)
 
@@ -16,10 +16,10 @@ Pickup is from Cebu Pier 1 once you've disembarked from your ferry, among the ot
 
 ## Reverse — /transfers/moalboal-to-cebu-pier-1
 
-### Intro (reverse direction) — 121 words
+### Intro (reverse direction) — 127 words
 
-Not every trip out of Moalboal ends at the airport: this leg is the three-hour drive back to Cebu Pier 1 for anyone continuing on by boat rather than by plane. A van (up to 12) suits a group heading back together; an SUV (up to 4) is the lighter option, both priced per vehicle. Free cancellation up to 24 hours before your scheduled pickup covers this leg too, useful if a sailing date shifts. The drive itself retraces the same road across the island, ending at the pier rather than at departures, for travellers whose next leg is also on water. [CONFIRM: how pickup timing is coordinated with a specific sailing, and whether sailing details can be given at booking].
+Not every trip out of Moalboal ends at the airport: this leg is the three-hour drive back to Cebu Pier 1 for anyone continuing on by boat rather than by plane. Pickup starts from your resort or accommodation in Moalboal, not a fixed terminal. A van (up to 12) suits a group heading back together; an SUV (up to 4) is the lighter option, both priced per vehicle. Free cancellation up to 24 hours before your scheduled pickup applies here, useful if a sailing date shifts. The drive crosses the island to the pier, ending there rather than at departures, so the next leg can continue by boat. [CONFIRM: how pickup timing is coordinated with a specific sailing, and whether sailing details can be given at booking].
 
 ### Pickup notes (reverse direction)
 
-Pickup is from your resort or accommodation in Moalboal — give the exact address at booking — with the drop-off at Cebu Pier 1 rather than the airport. [CONFIRM: how far ahead of a sailing the driver aims to arrive, and whether ferry details can be given at booking to set that timing]. [CONFIRM: whether the driver waits at the pier until boarding].
+Pickup is from your resort or accommodation in Moalboal, with the drop-off at Cebu Pier 1 rather than the airport. [CONFIRM: whether the exact pickup address and ferry details can be given at booking, and how far ahead of a sailing the driver aims to arrive]. [CONFIRM: whether the driver waits at the pier until boarding].

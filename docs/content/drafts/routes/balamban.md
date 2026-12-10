@@ -7,9 +7,9 @@ free cancellation up to 24 hours before pickup · inclusions: Fuel / Toll Fee.
 
 ## /transfers/balamban (one way only — no reverse route exists)
 
-### Intro (forward direction) — 140 words
+### Intro (forward direction) — 138 words
 
-Balamban sits on Cebu's west coast and is known locally as a shipbuilding town — a different kind of destination from the beach towns and dive sites along Cebu's south coast. The drive there from Mactan-Cebu International Airport takes about three and a half hours, long enough to book the vehicle ahead rather than arrange one on arrival: a van (up to 12) or an SUV (up to 4), priced per vehicle. This route's fare already includes fuel and toll fees, so there's nothing extra to settle for the road. Flight plans can still shift before a transfer like this, so free cancellation up to 24 hours before your scheduled pickup applies here too. [CONFIRM: whether a return trip from Balamban back to the airport can be booked, since this route has no reverse page]. [CONFIRM: exact drop-off point in Balamban].
+Balamban sits on Cebu's west coast and is known locally as a shipbuilding town — a different kind of destination from the beach towns and dive sites along Cebu's south coast. The drive there from Mactan-Cebu International Airport takes about three and a half hours, long enough to book the vehicle ahead rather than arrange one on arrival: a van (up to 12) or an SUV (up to 4), priced per vehicle. This route's fare already includes fuel and toll fees, so there's nothing extra to settle for the road. Flight plans can still shift before a transfer like this, so free cancellation up to 24 hours before your scheduled pickup applies. [CONFIRM: whether a return trip from Balamban back to the airport can be booked, since this route has no reverse page]. [CONFIRM: exact drop-off point in Balamban].
 
 ### Pickup notes (forward direction)
 
