@@ -245,4 +245,43 @@ describe('PopularTransfers', () => {
     expect(await screen.findByText(/price unavailable/i)).toBeInTheDocument();
     expect(screen.queryByText(/₱0/)).not.toBeInTheDocument();
   });
+
+  /**
+   * REGRESSION GUARD, not new behaviour (route-links-and-content batch,
+   * Task 7): this passed the day it was written. The home page's "Popular
+   * transfers" card title has linked to its own `/transfers/:slug` route
+   * page, with "Book this transfer" as a SEPARATE control, since Task 9 of
+   * the SEO fixes batch (2026-11-24). It earns its place here because the
+   * card title's href is the only home-page entry a crawler has into
+   * `/transfers/:slug` at all — every other link on this page points at
+   * `/transfer` (the booking form) or `#contact`. A future "make the whole
+   * card tap through to Book" change would silently delete that entry
+   * point, and nothing else in this file would notice: the existing Book
+   * test only ever looks at the Book link, never at the title's own href.
+   */
+  it('gives every featured route a crawlable route-page anchor and a separate Book link', async () => {
+    mockTrpc({ 'transferRoutes.featured': TRANSFER_HOME_CARDS_FIXTURE });
+    renderSection();
+
+    const heading = await screen.findByRole('heading', {
+      name: /private transfers across cebu/i,
+    });
+    const section = heading.closest('section') as HTMLElement;
+    await within(section).findByText('Most booked');
+
+    const cards = within(section).getAllByRole('listitem');
+    expect(cards).toHaveLength(TRANSFER_HOME_CARDS_FIXTURE.length);
+
+    for (const [i, card] of cards.entries()) {
+      const route = TRANSFER_HOME_CARDS_FIXTURE[i]!;
+      const hrefs = within(card as HTMLElement)
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href'));
+
+      // The route page, as a real, crawlable href.
+      expect(hrefs).toContain(`/transfers/${route.slug}`);
+      // And booking is still one tap, on its own, separate control.
+      expect(hrefs.some((h) => h?.startsWith('/transfer?'))).toBe(true);
+    }
+  });
 });
