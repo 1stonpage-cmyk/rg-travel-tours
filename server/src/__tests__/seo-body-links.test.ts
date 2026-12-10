@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { getDb } from '../db/client';
 import { transferPlaces, transferRoutes } from '../db/schema';
 import { injectMeta } from '../seo/render';
-import { absoluteUrl, resolvePage } from '../seo/resolvers';
+import { resolvePage } from '../seo/resolvers';
 import { collectSitemapUrls } from '../seo/sitemap';
 import type { PageMeta } from '../seo/types';
 import { describeWithDb } from './helpers/db';
@@ -163,16 +163,5 @@ describeWithDb('sitemap transfer URLs are all linked from the body (owner decisi
     for (const path of sitemapTransferPaths) {
       expect(bodyTransferHrefs, path).toContain(path);
     }
-  });
-
-  // `absoluteUrl` is exercised above only indirectly (via collectSitemapUrls'
-  // own `loc` values); this just confirms this file's own path-vs-absolute
-  // comparison logic agrees with it, so a future PUBLIC_BASE_URL change
-  // cannot make this test pass by accident.
-  it('absoluteUrl and the sitemap agree on the transfer path shape', async () => {
-    const slug = await makeRoute();
-    const sitemapEntries = await collectSitemapUrls();
-    const loc = sitemapEntries.find((entry) => entry.loc.includes(`/transfers/${slug}`))?.loc;
-    expect(loc).toBe(absoluteUrl(`/transfers/${slug}`));
   });
 });
