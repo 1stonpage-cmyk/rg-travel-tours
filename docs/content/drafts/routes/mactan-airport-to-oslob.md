@@ -6,9 +6,9 @@ free cancellation up to 24 hours before pickup.
 
 ## Forward — /transfers/mactan-airport-to-oslob
 
-### Intro (forward direction) — 126 words
+### Intro (forward direction) — 145 words
 
-This transfer is built around a sunrise rather than a flight: Oslob's whale shark watching starts early, so pickup from Mactan-Cebu International Airport happens well before dawn for the three-and-a-half-hour drive south. Because that start time is fixed and early, it's worth locking in plans as soon as they're firm: free cancellation stays available up to 24 hours before the pickup time you set, which is the main flexibility you have once a pre-dawn pickup is booked. A van (up to 12) or an SUV (up to 4) covers the group either way, priced per vehicle. Once the drive starts, it's a dark, quiet run south, timed to reach the water rather than to beat traffic. [CONFIRM: the exact pre-dawn pickup time required for the tour].
+Oslob's whale shark watching is a morning activity. If you're timing this transfer around it, the morning works backward from the water rather than from a flight: pickup from Mactan-Cebu International Airport for the three-and-a-half-hour drive south may need to be well before dawn. [CONFIRM: the exact pre-dawn pickup time a whale-shark morning typically requires]. Whatever start time that turns out to be, free cancellation stays available up to 24 hours before the pickup time you choose — useful flexibility, since a schedule built around an early tour is often locked in well ahead of the date. A van (up to 12) or an SUV (up to 4) covers the group either way, priced per vehicle. The drive itself runs fairly directly south toward Oslob. [CONFIRM: whether an early departure applies to every booking, or only to guests timing a visit around the whale sharks].
 
 ### Pickup notes (forward direction)
 
