@@ -85,6 +85,25 @@ export interface EntityFormProps {
    * inputs; only the trailing button is suppressed.
    */
   hideSubmit?: boolean;
+  /**
+   * Force the "More details" disclosure open on mount, regardless of
+   * viewport width (owner request 2026-12-10, route-links batch).
+   *
+   * The default is unchanged and deliberately stays width-dependent — see
+   * `prefersWideLayout()` below: open at `lg`, collapsed under it. This prop
+   * exists for a screen whose optional fields are the POINT of visiting it
+   * rather than extras. `AdminTransferRoutesPage` is that screen: its four
+   * route-copy textareas live behind this disclosure, and the owner works
+   * down 26 of them from `docs/content/ADMIN_PASTE.md` in one sitting, so a
+   * closed disclosure is 26 extra taps on the one screen where every field
+   * below the fold is the reason the screen was opened.
+   *
+   * LAYOUT ONLY. `Accordion` still carries `collapsible`, so the disclosure
+   * can be closed again by hand; this sets its initial state and nothing
+   * else. No field's value, validation or submission depends on whether it
+   * is open — a collapsed field is rendered and controlled either way.
+   */
+  detailsDefaultOpen?: boolean;
 }
 
 /** Does this environment implement `matchMedia`? jsdom does not at all. */
@@ -188,13 +207,18 @@ export default function EntityForm({
   onChange,
   onSubmit,
   hideSubmit = false,
+  detailsDefaultOpen = false,
 }: EntityFormProps) {
   const idPrefix = useId();
   // Lazy initial state only — this is "open at lg, collapsed otherwise on
   // mount", not a live-resize listener. Nothing about this screen needs the
   // disclosure to snap open mid-session as a window is dragged.
+  //
+  // `detailsDefaultOpen` short-circuits the width check rather than widening
+  // it: a caller that asks for open means open at 360px too, where the
+  // width check would otherwise say no.
   const [defaultOpen] = useState<string | undefined>(() =>
-    prefersWideLayout() ? 'details' : undefined,
+    detailsDefaultOpen || prefersWideLayout() ? 'details' : undefined,
   );
 
   const identityFields = fields.filter((field) => field.required);

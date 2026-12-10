@@ -748,9 +748,11 @@ describe('AdminTransferRoutesPage', () => {
     await screen.findByRole('button', { name: /save changes/i });
 
     // The four content fields are optional, so `EntityForm` tucks them
-    // behind "More details" (progressive disclosure), collapsed by default
-    // in jsdom (no `matchMedia`) — open it first.
-    await user.click(screen.getByRole('button', { name: /more details/i }));
+    // behind "More details" (progressive disclosure) — but this screen
+    // passes `detailsDefaultOpen` (owner request 2026-12-10), so the
+    // disclosure is already open on mount at every width, jsdom included.
+    // There is deliberately no click here: clicking the trigger now would
+    // CLOSE it and hide the very fields this test reads.
 
     // `EntityForm` appends " (optional)" to every non-required field's
     // label, so these are unanchored (substring) matches against the exact
@@ -770,5 +772,45 @@ describe('AdminTransferRoutesPage', () => {
     await waitFor(() => expect(sent).toHaveLength(1));
     const payload = sent[0] as { patch: Record<string, unknown> };
     expect(payload.patch).toMatchObject({ introText: 'Edited intro.', pickupNotes: null });
+  });
+
+  /**
+   * Owner request 2026-12-10 (route-links batch): "More details" starts OPEN
+   * on this screen. The four route-copy textareas live behind it and the
+   * owner works down 26 pastes from docs/content/ADMIN_PASTE.md, so a closed
+   * disclosure costs 26 extra taps on the one screen whose optional fields
+   * are the reason for opening it.
+   *
+   * `EntityForm`'s own default is unchanged and still width-dependent (open
+   * at `lg`, collapsed under it, and collapsed in jsdom, which implements no
+   * `matchMedia`). That default is exactly what makes this test meaningful:
+   * jsdom is the collapsed case, so a textarea being reachable here with NO
+   * click can only be `detailsDefaultOpen` doing its job. The same assertion
+   * on a screen that did not pass the prop would fail.
+   */
+  it('starts with "More details" open, so the route-copy fields need no extra tap', async () => {
+    renderPage();
+    await screen.findAllByText(/Mactan-Cebu International Airport → Oslob/);
+
+    const editButtons = await screen.findAllByRole('button', { name: /^edit$/i });
+    await user.click(editButtons[0]!);
+    await screen.findByRole('button', { name: /save changes/i });
+
+    // No click on the disclosure trigger anywhere in this test.
+    for (const label of [
+      /^Intro \(forward direction\)/i,
+      /^Pickup notes \(forward direction\)/i,
+      /^Intro \(reverse direction\)/i,
+      /^Pickup notes \(reverse direction\)/i,
+    ]) {
+      expect(await screen.findByLabelText(label)).toBeVisible();
+    }
+
+    // The disclosure is still a real disclosure, not a flattened section:
+    // `collapsible` stays on, so the trigger is present and can close it.
+    const trigger = screen.getByRole('button', { name: /more details/i });
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await user.click(trigger);
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
   });
 });

@@ -617,6 +617,15 @@ function TransferRouteForm({
         onChange={(name, next) => setValues((current) => ({ ...current, [name]: next }))}
         onSubmit={submit}
         hideSubmit
+        /*
+         * Owner request 2026-12-10: the four route-copy textareas (intro and
+         * pickup notes, per direction) sit behind "More details", and the
+         * owner pastes 26 of them in one sitting from
+         * docs/content/ADMIN_PASTE.md. On this screen the optional fields are
+         * what the screen is for, so the disclosure starts open at every
+         * width instead of only at lg.
+         */
+        detailsDefaultOpen
       />
 
       <div className={SECTION}>
