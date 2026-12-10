@@ -12,7 +12,7 @@ Oslob's whale shark watching is a morning activity. If you're timing this transf
 
 ### Pickup notes (forward direction)
 
-Pickup is from the arrivals area at Mactan-Cebu International Airport, timed for a pre-dawn departure toward Oslob. [CONFIRM: whether this timing is set to guarantee arrival in time for the morning's whale shark watching, or only to start the drive early]. [CONFIRM: exact meeting point in or around the terminal at that early hour, and how the driver is identified before most other flights have landed].
+Pickup is from the arrivals area at Mactan-Cebu International Airport. If the trip south is timed around Oslob's whale sharks, that pickup may need to be well before dawn rather than set to a flight. [CONFIRM: whether an early, pre-dawn pickup applies to every booking or only when timing a whale-shark morning, and whether it is set to guarantee arrival in time for the tour]. [CONFIRM: exact meeting point in or around the terminal at that early hour, and how the driver is identified before most other flights have landed].
 
 ## Reverse — /transfers/oslob-to-mactan-airport
 
