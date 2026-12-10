@@ -790,9 +790,7 @@ describeWithDb('admin.transferRoutes', () => {
     await ownerApi().admin.transferRoutes.update({ id, patch: { introText: 'Kept.' } });
     await ownerApi().admin.transferRoutes.update({ id, patch: { pickupNotes: 'New.' } });
 
-    const afterOtherEdit = (await ownerApi().admin.transferRoutes.list()).find(
-      (r) => r.id === id,
-    );
+    const afterOtherEdit = (await ownerApi().admin.transferRoutes.list()).find((r) => r.id === id);
     expect(afterOtherEdit?.introText).toBe('Kept.');
     expect(afterOtherEdit?.pickupNotes).toBe('New.');
 
@@ -811,14 +809,11 @@ describeWithDb('admin.transferRoutes', () => {
    */
   it('refuses a dispatcher and a driver session on the content fields, writing nothing', async () => {
     const { id } = await createRoute();
-    const dispatcherApi = appRouter.createCaller(
-      staffContext(dispatcherId, 'dispatcher') as never,
-    ).admin.transferRoutes;
+    const dispatcherApi = appRouter.createCaller(staffContext(dispatcherId, 'dispatcher') as never)
+      .admin.transferRoutes;
     const driverApi = appRouter.createCaller(driverContext(1) as never).admin.transferRoutes;
 
-    await expect(
-      dispatcherApi.update({ id, patch: { introText: 'nope' } }),
-    ).rejects.toThrow();
+    await expect(dispatcherApi.update({ id, patch: { introText: 'nope' } })).rejects.toThrow();
     await expect(driverApi.update({ id, patch: { introText: 'nope' } })).rejects.toThrow();
 
     const stored = (await ownerApi().admin.transferRoutes.list()).find((r) => r.id === id);

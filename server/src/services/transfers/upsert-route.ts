@@ -274,9 +274,7 @@ export function mergeTransferRoutePatch(
       patch.reverseIntroText !== undefined ? patch.reverseIntroText : stored.reverseIntroText,
     pickupNotes: patch.pickupNotes !== undefined ? patch.pickupNotes : stored.pickupNotes,
     reversePickupNotes:
-      patch.reversePickupNotes !== undefined
-        ? patch.reversePickupNotes
-        : stored.reversePickupNotes,
+      patch.reversePickupNotes !== undefined ? patch.reversePickupNotes : stored.reversePickupNotes,
     showOnHomePage:
       patch.showOnHomePage !== undefined ? patch.showOnHomePage : stored.showOnHomePage,
     homePageBadge: patch.homePageBadge !== undefined ? patch.homePageBadge : stored.homePageBadge,
