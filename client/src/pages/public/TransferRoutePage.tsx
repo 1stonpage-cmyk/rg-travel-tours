@@ -64,6 +64,15 @@ interface RouteDirectionView {
   slug: string;
   /** The OTHER direction's slug, present only when `reverseEnabled`. */
   otherSlug: string | null;
+  /**
+   * THIS direction's own body copy — never the other direction's. Renamed
+   * deliberately, after direction resolution (`introText`/`pickupNotesText`
+   * rather than the row's own `introText`/`pickupNotes` or
+   * `reverseIntroText`/`reversePickupNotes`), so a direction-specific value
+   * can never be read from the wrong field further down the component.
+   */
+  introText: string | null;
+  pickupNotesText: string | null;
 }
 
 /**
@@ -88,6 +97,8 @@ function matchRouteDirection(
       pageTitle: forward.pageTitle,
       slug: requestedSlug,
       otherSlug: forward.reverseEnabled ? reverseTransferRouteSlug(forward.slug) : null,
+      introText: forward.introText,
+      pickupNotesText: forward.pickupNotes,
     };
   }
 
@@ -103,6 +114,8 @@ function matchRouteDirection(
       pageTitle: reverse.reversePageTitle,
       slug: requestedSlug,
       otherSlug: reverse.slug,
+      introText: reverse.reverseIntroText,
+      pickupNotesText: reverse.reversePickupNotes,
     };
   }
 
@@ -213,7 +226,8 @@ export default function TransferRoutePage() {
     );
   }
 
-  const { route, direction, pickupPlace, dropoffPlace, otherSlug } = view;
+  const { route, direction, pickupPlace, dropoffPlace, otherSlug, introText, pickupNotesText } =
+    view;
   const gallery = galleryFor(route, direction);
   const cheapest = cheapestOffer(route);
   // Matched on `pickupPlace` ONLY (final review fix 1) — the heading below
@@ -251,6 +265,15 @@ export default function TransferRoutePage() {
         {formatDurationMinutes(route.estimatedDurationMinutes)} · Free cancellation up to{' '}
         {route.freeCancelHours} hours before pickup
       </p>
+
+      {introText && (
+        <section
+          data-testid="route-intro"
+          className="text-brand-ink mt-6 whitespace-pre-line text-base leading-relaxed"
+        >
+          {introText}
+        </section>
+      )}
 
       {gallery.length > 0 ? (
         <section className="mt-6">
@@ -321,10 +344,15 @@ export default function TransferRoutePage() {
         </section>
       )}
 
-      {(pickupNote || dropoffNote) && (
-        <section className="text-muted-foreground mt-4 space-y-2 text-sm">
-          {pickupNote && <p>{pickupNote}</p>}
-          {dropoffNote && <p>{dropoffNote}</p>}
+      {(pickupNotesText || pickupNote || dropoffNote) && (
+        <section className="mt-4 space-y-2 text-sm">
+          {pickupNotesText && (
+            <div data-testid="route-pickup-notes" className="text-brand-ink whitespace-pre-line">
+              {pickupNotesText}
+            </div>
+          )}
+          {pickupNote && <p className="text-muted-foreground">{pickupNote}</p>}
+          {dropoffNote && <p className="text-muted-foreground">{dropoffNote}</p>}
         </section>
       )}
 

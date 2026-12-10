@@ -219,6 +219,28 @@ export interface TransferRoutePublicRow {
    */
   reversePageTitle: string | null;
   /**
+   * Admin-edited body copy (route links & content batch, Task 5) — the same
+   * both-directions-on-the-wire convention `pageTitle`/`reversePageTitle`
+   * use: `introText` is THIS row's FORWARD direction's own intro paragraph,
+   * `reverseIntroText` the REVERSE direction's own. The page (`matchRouteDirection`
+   * in `TransferRoutePage.tsx`) picks exactly one per the direction it
+   * resolved — direction is resolved on the CLIENT, never here — and renders
+   * it; the other direction's copy must never appear on a page it doesn't
+   * belong to. `null` when the admin hasn't written one, and a page must
+   * render nothing at all in that case, never placeholder copy.
+   */
+  introText: string | null;
+  reverseIntroText: string | null;
+  /**
+   * Admin-edited pickup guidance — same both-directions-on-the-wire,
+   * pick-per-direction convention as `introText`/`reverseIntroText` above.
+   * The page renders this ABOVE its own hardcoded place-type guidance
+   * (`pickupGuidance()`/`dropoffGuidance()`), which stays as a fallback for
+   * a route with nothing written yet.
+   */
+  pickupNotes: string | null;
+  reversePickupNotes: string | null;
+  /**
    * The route's own uploaded gallery (owner decision 2026-12-02), sorted by
    * `sortOrder`, index 0 is the cover — shared by both directions, since a
    * photo of the vehicle/route is not "of" one place. Empty when the admin

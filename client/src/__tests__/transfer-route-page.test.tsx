@@ -158,6 +158,70 @@ describe('TransferRoutePage — reverse direction', () => {
   });
 });
 
+describe('TransferRoutePage — admin intro and pickup notes (Task 5)', () => {
+  it('renders intro and pickup notes for the FORWARD direction when set', async () => {
+    mockTrpc({
+      'transferRoutes.list': [
+        {
+          ...REVERSIBLE,
+          introText: 'Forward intro copy.',
+          pickupNotes: 'Forward pickup copy.',
+          reverseIntroText: 'Reverse intro copy.',
+          reversePickupNotes: 'Reverse pickup copy.',
+        },
+      ],
+    });
+    renderAt(`/transfers/${REVERSIBLE.slug}`);
+
+    expect(await screen.findByText('Forward intro copy.')).toBeInTheDocument();
+    expect(screen.getByText('Forward pickup copy.')).toBeInTheDocument();
+    // The other direction's copy must never appear on this page.
+    expect(screen.queryByText('Reverse intro copy.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Reverse pickup copy.')).not.toBeInTheDocument();
+  });
+
+  it('renders the REVERSE copy on the reverse slug', async () => {
+    mockTrpc({
+      'transferRoutes.list': [
+        {
+          ...REVERSIBLE,
+          reverseEnabled: true,
+          introText: 'Forward intro copy.',
+          reverseIntroText: 'Reverse intro copy.',
+          reversePickupNotes: 'Reverse pickup copy.',
+        },
+      ],
+    });
+    renderAt(`/transfers/${reverseTransferRouteSlug(REVERSIBLE.slug)}`);
+
+    expect(await screen.findByText('Reverse intro copy.')).toBeInTheDocument();
+    expect(screen.getByText('Reverse pickup copy.')).toBeInTheDocument();
+    expect(screen.queryByText('Forward intro copy.')).not.toBeInTheDocument();
+  });
+
+  it('renders no intro or pickup-notes section at all when both are null', async () => {
+    mockTrpc({
+      'transferRoutes.list': [
+        {
+          ...REVERSIBLE,
+          introText: null,
+          pickupNotes: null,
+          reverseIntroText: null,
+          reversePickupNotes: null,
+        },
+      ],
+    });
+    renderAt(`/transfers/${REVERSIBLE.slug}`);
+
+    // The H1 proves the page really rendered, so this is not vacuous.
+    await screen.findByRole('heading', { level: 1 });
+    expect(screen.queryByTestId('route-intro')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('route-pickup-notes')).not.toBeInTheDocument();
+    // And no placeholder copy leaked onto a live page.
+    expect(screen.queryByText(/coming soon|to be confirmed|lorem/i)).not.toBeInTheDocument();
+  });
+});
+
 describe('TransferRoutePage — not-available states', () => {
   it('an unknown slug renders the "not available" empty state', async () => {
     mockTrpc({ 'transferRoutes.list': ROUTES });
