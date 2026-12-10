@@ -722,4 +722,53 @@ describe('AdminTransferRoutesPage', () => {
 
     expect(await screen.findByText('No photos yet.')).toBeInTheDocument();
   });
+
+  /*
+   * -------------------------------------------------------------------- *
+   * Task 4 (route-links-and-content batch) — the four content textareas:
+   * intro + pickup notes, per direction.
+   * -------------------------------------------------------------------- */
+
+  it('shows the four content textareas, prefilled, and submits them', async () => {
+    const sent: unknown[] = [];
+    renderPage({
+      'admin.transferRoutes.list': [
+        { ...AIRPORT_OSLOB_ROUTE, introText: 'Stored intro.', pickupNotes: null },
+        AIRPORT_CEBU_ROUTE,
+      ],
+      'admin.transferRoutes.update': (input: unknown) => {
+        sent.push(input);
+        return { ok: true };
+      },
+    });
+    await screen.findAllByText(/Mactan-Cebu International Airport → Oslob/);
+
+    const editButtons = await screen.findAllByRole('button', { name: /^edit$/i });
+    await user.click(editButtons[0]!);
+    await screen.findByRole('button', { name: /save changes/i });
+
+    // The four content fields are optional, so `EntityForm` tucks them
+    // behind "More details" (progressive disclosure), collapsed by default
+    // in jsdom (no `matchMedia`) — open it first.
+    await user.click(screen.getByRole('button', { name: /more details/i }));
+
+    // `EntityForm` appends " (optional)" to every non-required field's
+    // label, so these are unanchored (substring) matches against the exact
+    // label text the brief specifies, not full-string matches.
+    const intro = await screen.findByLabelText(/^Intro \(forward direction\)/i);
+    expect(intro).toHaveValue('Stored intro.');
+    expect(await screen.findByLabelText(/^Pickup notes \(forward direction\)/i)).toHaveValue('');
+    await screen.findByLabelText(/^Intro \(reverse direction\)/i);
+    await screen.findByLabelText(/^Pickup notes \(reverse direction\)/i);
+
+    await user.clear(intro);
+    await user.type(intro, 'Edited intro.');
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    // An empty textarea submits null, not '' — the column means "nothing
+    // written", and the route page renders nothing for it.
+    await waitFor(() => expect(sent).toHaveLength(1));
+    const payload = sent[0] as { patch: Record<string, unknown> };
+    expect(payload.patch).toMatchObject({ introText: 'Edited intro.', pickupNotes: null });
+  });
 });

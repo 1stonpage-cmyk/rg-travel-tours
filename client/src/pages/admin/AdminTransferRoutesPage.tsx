@@ -187,6 +187,10 @@ const TRANSFER_ROUTE_FIELD_NAMES: ReadonlySet<string> = new Set([
   'freeCancelHours',
   'inclusionsText',
   'exclusionsText',
+  'introText',
+  'reverseIntroText',
+  'pickupNotes',
+  'reversePickupNotes',
   'homePageBadge',
   'homePageOrder',
   'homePageShortDescription',
@@ -227,6 +231,30 @@ function scalarFields(): EntityFormField[] {
       type: 'textarea',
       hint: 'What is not included, e.g. meals.',
     },
+    {
+      name: 'introText',
+      label: 'Intro (forward direction)',
+      type: 'textarea',
+      hint: 'One or two paragraphs at the top of this route page. Leave blank to show nothing.',
+    },
+    {
+      name: 'pickupNotes',
+      label: 'Pickup notes (forward direction)',
+      type: 'textarea',
+      hint: 'Where and how the pickup happens in this direction. Leave blank to show nothing.',
+    },
+    {
+      name: 'reverseIntroText',
+      label: 'Intro (reverse direction)',
+      type: 'textarea',
+      hint: 'Shown on the return page. That is a different page — do not repeat the forward copy.',
+    },
+    {
+      name: 'reversePickupNotes',
+      label: 'Pickup notes (reverse direction)',
+      type: 'textarea',
+      hint: 'The return trip picks up somewhere else — describe that, not the forward pickup.',
+    },
   ];
 }
 
@@ -238,6 +266,10 @@ function scalarValuesFromRoute(route: TransferRouteAdminRow | null): Record<stri
       sortOrder: '0',
       inclusionsText: '',
       exclusionsText: '',
+      introText: '',
+      reverseIntroText: '',
+      pickupNotes: '',
+      reversePickupNotes: '',
     };
   }
   return {
@@ -246,6 +278,10 @@ function scalarValuesFromRoute(route: TransferRouteAdminRow | null): Record<stri
     sortOrder: String(route.sortOrder),
     inclusionsText: route.inclusionsText ?? '',
     exclusionsText: route.exclusionsText ?? '',
+    introText: route.introText ?? '',
+    reverseIntroText: route.reverseIntroText ?? '',
+    pickupNotes: route.pickupNotes ?? '',
+    reversePickupNotes: route.reversePickupNotes ?? '',
   };
 }
 
@@ -286,6 +322,10 @@ function formFieldFor(path: readonly PropertyKey[]): string | null {
     'freeCancelHours',
     'inclusionsText',
     'exclusionsText',
+    'introText',
+    'reverseIntroText',
+    'pickupNotes',
+    'reversePickupNotes',
     'showOnHomePage',
     'homePageBadge',
     'homePageOrder',
@@ -460,6 +500,11 @@ function TransferRouteForm({
       freeCancelHours: Number(value('freeCancelHours')),
       inclusionsText: value('inclusionsText') === '' ? null : value('inclusionsText'),
       exclusionsText: value('exclusionsText') === '' ? null : value('exclusionsText'),
+      introText: value('introText') === '' ? null : value('introText'),
+      reverseIntroText: value('reverseIntroText') === '' ? null : value('reverseIntroText'),
+      pickupNotes: value('pickupNotes') === '' ? null : value('pickupNotes'),
+      reversePickupNotes:
+        value('reversePickupNotes') === '' ? null : value('reversePickupNotes'),
       showOnHomePage,
       homePageBadge: homePageBadge.trim() === '' ? null : homePageBadge.trim(),
       homePageOrder: homePageOrder.trim() === '' ? undefined : Number(homePageOrder.trim()),
