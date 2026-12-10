@@ -1291,10 +1291,7 @@ export async function resolvePage(pathname: string): Promise<PageMeta> {
   const match = matchRoute(pathname);
   if (!match) return notFoundMeta(pathname);
 
-  const [meta, bodyLinks] = await Promise.all([
-    match.resolve(match.params),
-    crawlableRouteLinks(),
-  ]);
+  const [meta, bodyLinks] = await Promise.all([match.resolve(match.params), crawlableRouteLinks()]);
   // Only a matched, resolved (status 200) route carries the body fallback —
   // a 404 from inside a resolver (e.g. a hidden tour) gets none, same as
   // `notFoundMeta` itself.
@@ -1302,7 +1299,5 @@ export async function resolvePage(pathname: string): Promise<PageMeta> {
   // Fails closed: an unreadable flag resolves to "unverified" (see
   // readContentUnverified), so the shell is served noindex rather than
   // indexable-by-accident.
-  return (await readContentUnverified())
-    ? { ...withLinks, robots: 'noindex,nofollow' }
-    : withLinks;
+  return (await readContentUnverified()) ? { ...withLinks, robots: 'noindex,nofollow' } : withLinks;
 }

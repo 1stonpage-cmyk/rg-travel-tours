@@ -503,8 +503,7 @@ function TransferRouteForm({
       introText: value('introText') === '' ? null : value('introText'),
       reverseIntroText: value('reverseIntroText') === '' ? null : value('reverseIntroText'),
       pickupNotes: value('pickupNotes') === '' ? null : value('pickupNotes'),
-      reversePickupNotes:
-        value('reversePickupNotes') === '' ? null : value('reversePickupNotes'),
+      reversePickupNotes: value('reversePickupNotes') === '' ? null : value('reversePickupNotes'),
       showOnHomePage,
       homePageBadge: homePageBadge.trim() === '' ? null : homePageBadge.trim(),
       homePageOrder: homePageOrder.trim() === '' ? undefined : Number(homePageOrder.trim()),

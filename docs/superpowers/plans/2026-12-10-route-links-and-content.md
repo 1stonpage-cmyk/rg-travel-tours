@@ -39,15 +39,15 @@ Copied from `CLAUDE.md`. Every task's requirements implicitly include this secti
 
 From the public endpoint `https://travelsugbo.com/trpc/transferRoutes.list` — the live database, not the seed. **7 route rows → 13 pages**, matching all 13 route URLs in the live sitemap.
 
-| slug | from → to | place types | duration | reverse | free cancel | Van one-way | SUV one-way | inclusions |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `mactan-airport-to-cebu-city` | Mactan-Cebu International Airport → Cebu City | airport→city | 45 min | yes | 24 h | ₱2,500 (12 seats) | ₱2,000 (4 seats) | — |
-| `mactan-airport-to-hagnaya-port` | Mactan-Cebu International Airport → Hagnaya Port | airport→pier | 180 min | yes | 24 h | ₱6,000 (12) | ₱5,500 (4) | — |
-| `mactan-airport-to-moalboal` | Mactan-Cebu International Airport → Moalboal | airport→destination | 180 min | yes | 24 h | ₱6,000 (12) | ₱5,500 (4) | — |
-| `cebu-pier-1-to-moalboal` | Cebu Pier 1 → Moalboal | pier→destination | 180 min | yes | 24 h | ₱6,000 (12) | ₱5,500 (4) | — |
-| `mactan-airport-to-oslob` | Mactan-Cebu International Airport → Oslob | airport→destination | 210 min | yes | 24 h | ₱6,500 (12) | ₱6,000 (4) | — |
-| `badian` | Mactan-Cebu International Airport → Badian | airport→destination | 210 min | yes | 24 h | ₱6,500 (12) | ₱6,000 (4) | Fuel / Toll Fee |
-| `balamban` | Mactan-Cebu International Airport → Balamban | airport→destination | 210 min | **no** | 24 h | ₱6,000 (12) | ₱5,500 (4) | Fuel / Toll Fee |
+| slug                             | from → to                                        | place types         | duration | reverse | free cancel | Van one-way       | SUV one-way      | inclusions      |
+| -------------------------------- | ------------------------------------------------ | ------------------- | -------- | ------- | ----------- | ----------------- | ---------------- | --------------- |
+| `mactan-airport-to-cebu-city`    | Mactan-Cebu International Airport → Cebu City    | airport→city        | 45 min   | yes     | 24 h        | ₱2,500 (12 seats) | ₱2,000 (4 seats) | —               |
+| `mactan-airport-to-hagnaya-port` | Mactan-Cebu International Airport → Hagnaya Port | airport→pier        | 180 min  | yes     | 24 h        | ₱6,000 (12)       | ₱5,500 (4)       | —               |
+| `mactan-airport-to-moalboal`     | Mactan-Cebu International Airport → Moalboal     | airport→destination | 180 min  | yes     | 24 h        | ₱6,000 (12)       | ₱5,500 (4)       | —               |
+| `cebu-pier-1-to-moalboal`        | Cebu Pier 1 → Moalboal                           | pier→destination    | 180 min  | yes     | 24 h        | ₱6,000 (12)       | ₱5,500 (4)       | —               |
+| `mactan-airport-to-oslob`        | Mactan-Cebu International Airport → Oslob        | airport→destination | 210 min  | yes     | 24 h        | ₱6,500 (12)       | ₱6,000 (4)       | —               |
+| `badian`                         | Mactan-Cebu International Airport → Badian       | airport→destination | 210 min  | yes     | 24 h        | ₱6,500 (12)       | ₱6,000 (4)       | Fuel / Toll Fee |
+| `balamban`                       | Mactan-Cebu International Airport → Balamban     | airport→destination | 210 min  | **no**  | 24 h        | ₱6,000 (12)       | ₱5,500 (4)       | Fuel / Toll Fee |
 
 All seven are `pricing_mode = per_vehicle`, `min_paying_pax = 1`, carry **zero uploaded photos**, and five of seven have **no inclusions text**. Reverse slugs are derived by `reverseTransferRouteSlug()`.
 
@@ -75,17 +75,17 @@ Extend the existing `resolvePage` → `injectMeta` pipeline so the body carries 
 
 **Constraints if approved** — these are the ones easy to get wrong:
 
-- **Inside `<div id="root">`, never after it.** `createRoot().render()` replaces the container's children on mount, so the block is crawler / no-JS fallback content that vanishes on hydration. That is the standard fallback pattern, **not cloaking** — *provided* the rendered footer carries the same links, which is why Task 1 ships regardless of D1. A block placed outside `#root` would persist and show every visitor a duplicate list; hiding it with CSS would be the cloaking-adjacent version. Do neither.
+- **Inside `<div id="root">`, never after it.** `createRoot().render()` replaces the container's children on mount, so the block is crawler / no-JS fallback content that vanishes on hydration. That is the standard fallback pattern, **not cloaking** — _provided_ the rendered footer carries the same links, which is why Task 1 ships regardless of D1. A block placed outside `#root` would persist and show every visitor a duplicate list; hiding it with CSS would be the cloaking-adjacent version. Do neither.
 - **Markup is built in `render.ts`, not in a resolver.** The resolver contributes `{ href, label }[]` plain data; `render.ts` assembles and escapes. `injectMeta` stays the single escaping boundary.
 - **Public routes only.** `appSurfaceMeta` is called first in `resolvePage` and is deliberately pure and synchronous with no database read, so `/driver`, `/admin` and `/portal` answer when MySQL is down. The injection must sit **after** that early return and must never make those three paths read the database.
-- **Fails soft.** The link read is wrapped so an unreachable database yields an empty list and the meta still ships. `html.ts` currently falls back to the *wholly un-injected* shell on any throw, so an unguarded query here would cost the page its entire head in order to add nothing.
+- **Fails soft.** The link read is wrapped so an unreachable database yields an empty list and the meta still ships. `html.ts` currently falls back to the _wholly un-injected_ shell on any throw, so an unguarded query here would cost the page its entire head in order to add nothing.
 - **Minimal scope:** the ~13 route links plus the `/transfer` hub link. Once. Not a server-rendered footer, not a server-rendered page.
 
 **Alternative:** skip D1, ship Task 1 only, rely on Google rendering the footer. Cheaper; slower and less certain.
 
 ### D2 — Four columns or two? (recommended: four)
 
-The brief suggests `intro_text` + `pickup_notes`. **Two columns would publish an invented fact.** One `transfer_routes` row serves both directions — `matchRouteDirection` swaps pickup and drop-off, and the existing hardcoded `pickupGuidance()` / `dropoffGuidance()` already branch per direction **because the facts genuinely differ**. A single shared `pickup_notes` would put *"your driver meets you at the arrivals area with a name sign"* on the **Moalboal → Mactan Airport** page, where the pickup is a hotel. That is a fabricated fact on a live page, and the DO-NOT list outranks "smallest change".
+The brief suggests `intro_text` + `pickup_notes`. **Two columns would publish an invented fact.** One `transfer_routes` row serves both directions — `matchRouteDirection` swaps pickup and drop-off, and the existing hardcoded `pickupGuidance()` / `dropoffGuidance()` already branch per direction **because the facts genuinely differ**. A single shared `pickup_notes` would put _"your driver meets you at the arrivals area with a name sign"_ on the **Moalboal → Mactan Airport** page, where the pickup is a hotel. That is a fabricated fact on a live page, and the DO-NOT list outranks "smallest change".
 
 Writing the copy direction-neutral instead avoids the lie but makes both pages carry an **identical** 150-word block — measurably worsening the near-duplicate problem this task exists to fix.
 
@@ -95,7 +95,7 @@ Writing the copy direction-neutral instead avoids the lie but makes both pages c
 
 2A shrinks to the footer list (Task 1) plus, if D1 is approved, the body injection (Task 2). The home card link, the separate Book button, the related-routes list and the real-`<a href>` requirement are **already built and will be verified by tests rather than re-implemented**.
 
-Sub-point: the footer lists **all 13 pages** (each forward slug, plus each reverse slug where `reverse_enabled`), which makes *"every route URL in the sitemap is linked from every public page"* a testable invariant. The alternative is forward-only — 7 links, tidier footer; reverse pages would still be linked from their forward page and from `/transfer`.
+Sub-point: the footer lists **all 13 pages** (each forward slug, plus each reverse slug where `reverse_enabled`), which makes _"every route URL in the sitemap is linked from every public page"_ a testable invariant. The alternative is forward-only — 7 links, tidier footer; reverse pages would still be linked from their forward page and from `/transfer`.
 
 **A trap for Task 7:** a new test asserting the home page renders `<a href="/transfers/…">` **passes today, before any change**. Keep it as a regression guard, still prove it can fail (delete the link, watch red), and never report a green pre-existing test as evidence that this work fixed the indexing problem.
 
@@ -280,27 +280,29 @@ const routeLinks = (transferRoutes ?? []).flatMap((route) => [
 Change the grid wrapper from `lg:grid-cols-4` to `lg:grid-cols-5`, keep the contact block at `lg:col-span-2`, and insert this column after the existing "Explore" `<nav>`:
 
 ```tsx
-{routeLinks.length > 0 && (
-  <nav aria-label="Popular routes">
-    <p className="text-brand-gold-300 text-sm font-semibold uppercase tracking-wider">
-      Popular routes
-    </p>
-    <ul className="mt-4 space-y-1 text-sm">
-      {routeLinks.map((link) => (
-        <li key={link.href}>
-          <Link to={link.href} className="flex min-h-11 items-center hover:underline">
-            {link.label}
-          </Link>
-        </li>
-      ))}
-    </ul>
-    <p className="mt-2 text-sm">
-      <Link to="/transfer" className="flex min-h-11 items-center hover:underline">
-        All transfers
-      </Link>
-    </p>
-  </nav>
-)}
+{
+  routeLinks.length > 0 && (
+    <nav aria-label="Popular routes">
+      <p className="text-brand-gold-300 text-sm font-semibold uppercase tracking-wider">
+        Popular routes
+      </p>
+      <ul className="mt-4 space-y-1 text-sm">
+        {routeLinks.map((link) => (
+          <li key={link.href}>
+            <Link to={link.href} className="flex min-h-11 items-center hover:underline">
+              {link.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-sm">
+        <Link to="/transfer" className="flex min-h-11 items-center hover:underline">
+          All transfers
+        </Link>
+      </p>
+    </nav>
+  );
+}
 ```
 
 `text-brand-gold-300` on `bg-brand-blue-950` is the heading colour its three sibling columns already use — **not** `brand-gold-600`, which fails AA for small text.
@@ -437,17 +439,21 @@ Expected: FAIL — `bodyLinks` is not a property of `PageMeta` (TypeScript error
 In `server/src/seo/types.ts`, inside `PageMeta`:
 
 ```ts
-  /**
-   * Internal links to place in the shell's body as crawler/no-JS fallback
-   * content INSIDE `<div id="root">` (2026-12-10). Plain text only — see
-   * this module's header note: a resolver never returns markup, so
-   * `render.ts` assembles and escapes these.
-   *
-   * Empty for the three app surfaces and for a 404: `appSurfaceMeta` must
-   * stay pure and synchronous with no database read, so `/driver`,
-   * `/admin` and `/portal` still answer when MySQL is down.
-   */
-  bodyLinks: { href: string; label: string }[];
+/**
+ * Internal links to place in the shell's body as crawler/no-JS fallback
+ * content INSIDE `<div id="root">` (2026-12-10). Plain text only — see
+ * this module's header note: a resolver never returns markup, so
+ * `render.ts` assembles and escapes these.
+ *
+ * Empty for the three app surfaces and for a 404: `appSurfaceMeta` must
+ * stay pure and synchronous with no database read, so `/driver`,
+ * `/admin` and `/portal` still answer when MySQL is down.
+ */
+bodyLinks: {
+  href: string;
+  label: string;
+}
+[];
 ```
 
 Required rather than optional on purpose: TypeScript then names every construction site that needs it. Give `notFoundMeta`, `appSurfaceMeta` and each of the eleven resolvers `bodyLinks: []`, and let `resolvePage` fill it for matched public routes (Step 5).
@@ -535,12 +541,12 @@ async function crawlableRouteLinks(): Promise<PageMeta['bodyLinks']> {
 Then in `resolvePage`, leaving the `appSurface` early return exactly where it is:
 
 ```ts
-  const match = matchRoute(pathname);
-  if (!match) return notFoundMeta(pathname);
+const match = matchRoute(pathname);
+if (!match) return notFoundMeta(pathname);
 
-  const [meta, bodyLinks] = await Promise.all([match.resolve(match.params), crawlableRouteLinks()]);
-  const withLinks = { ...meta, bodyLinks: meta.status === 200 ? bodyLinks : [] };
-  return (await readContentUnverified()) ? { ...withLinks, robots: 'noindex,nofollow' } : withLinks;
+const [meta, bodyLinks] = await Promise.all([match.resolve(match.params), crawlableRouteLinks()]);
+const withLinks = { ...meta, bodyLinks: meta.status === 200 ? bodyLinks : [] };
+return (await readContentUnverified()) ? { ...withLinks, robots: 'noindex,nofollow' } : withLinks;
 ```
 
 - [ ] **Step 6: Run the test and verify it passes**
@@ -870,10 +876,10 @@ git commit -m "feat(client): admin fields for route intro and pickup notes"
 - Produces, on `TransferRoutePublicRow`, all four fields — the same both-directions-on-the-wire convention `pageTitle` / `reversePageTitle` already uses:
 
 ```ts
-  introText: string | null;
-  reverseIntroText: string | null;
-  pickupNotes: string | null;
-  reversePickupNotes: string | null;
+introText: string | null;
+reverseIntroText: string | null;
+pickupNotes: string | null;
+reversePickupNotes: string | null;
 ```
 
 The page selects per direction in `matchRouteDirection`. **Do not resolve direction server-side:** `transferRoutes.list` returns each route **once**, forward-shaped, and both directions' pages read the same row.
@@ -964,9 +970,9 @@ Expected: FAIL — "Forward intro copy." is not in the document.
 In `TransferRoutePage.tsx`, extend `RouteDirectionView`:
 
 ```ts
-  /** THIS direction's own body copy — never the other direction's. */
-  introText: string | null;
-  pickupNotesText: string | null;
+/** THIS direction's own body copy — never the other direction's. */
+introText: string | null;
+pickupNotesText: string | null;
 ```
 
 In `matchRouteDirection`, forward branch: `introText: forward.introText, pickupNotesText: forward.pickupNotes`. Reverse branch: `introText: reverse.reverseIntroText, pickupNotesText: reverse.reversePickupNotes`. Destructure both out beside `otherSlug`.
@@ -974,30 +980,34 @@ In `matchRouteDirection`, forward branch: `introText: forward.introText, pickupN
 Render the intro immediately after the duration / free-cancellation `<p>`:
 
 ```tsx
-{introText && (
-  <section
-    data-testid="route-intro"
-    className="text-brand-ink mt-6 whitespace-pre-line text-base leading-relaxed"
-  >
-    {introText}
-  </section>
-)}
+{
+  introText && (
+    <section
+      data-testid="route-intro"
+      className="text-brand-ink mt-6 whitespace-pre-line text-base leading-relaxed"
+    >
+      {introText}
+    </section>
+  );
+}
 ```
 
 And put the admin's pickup notes above the existing place-type guidance, replacing that block's opening so admin copy comes first:
 
 ```tsx
-{(pickupNotesText || pickupNote || dropoffNote) && (
-  <section className="mt-4 space-y-2 text-sm">
-    {pickupNotesText && (
-      <div data-testid="route-pickup-notes" className="text-brand-ink whitespace-pre-line">
-        {pickupNotesText}
-      </div>
-    )}
-    {pickupNote && <p className="text-muted-foreground">{pickupNote}</p>}
-    {dropoffNote && <p className="text-muted-foreground">{dropoffNote}</p>}
-  </section>
-)}
+{
+  (pickupNotesText || pickupNote || dropoffNote) && (
+    <section className="mt-4 space-y-2 text-sm">
+      {pickupNotesText && (
+        <div data-testid="route-pickup-notes" className="text-brand-ink whitespace-pre-line">
+          {pickupNotesText}
+        </div>
+      )}
+      {pickupNote && <p className="text-muted-foreground">{pickupNote}</p>}
+      {dropoffNote && <p className="text-muted-foreground">{dropoffNote}</p>}
+    </section>
+  );
+}
 ```
 
 `whitespace-pre-line` is how `inclusionsText` already renders, so the owner's paragraph breaks survive a paste. No placeholder copy in either branch: null renders nothing.
@@ -1098,12 +1108,12 @@ Nothing here is in the database yet: this file is the source, the admin screen i
 `[CONFIRM]` means **do not publish that sentence until the fact is checked** — delete it, or
 replace it with what is actually true.
 
-| # | Admin screen | Route | Field label | Draft file and section |
-| --- | --- | --- | --- | --- |
-| 1 | Admin → Transfer routes | Mactan Airport → Cebu City | Intro (forward direction) | `drafts/routes/mactan-airport-to-cebu-city.md` § Forward / Intro |
-| 2 | Admin → Transfer routes | Mactan Airport → Cebu City | Pickup notes (forward direction) | same file § Forward / Pickup notes |
-| 3 | Admin → Transfer routes | Mactan Airport → Cebu City | Intro (reverse direction) | same file § Reverse / Intro |
-| 4 | Admin → Transfer routes | Mactan Airport → Cebu City | Pickup notes (reverse direction) | same file § Reverse / Pickup notes |
+| #   | Admin screen            | Route                      | Field label                      | Draft file and section                                           |
+| --- | ----------------------- | -------------------------- | -------------------------------- | ---------------------------------------------------------------- |
+| 1   | Admin → Transfer routes | Mactan Airport → Cebu City | Intro (forward direction)        | `drafts/routes/mactan-airport-to-cebu-city.md` § Forward / Intro |
+| 2   | Admin → Transfer routes | Mactan Airport → Cebu City | Pickup notes (forward direction) | same file § Forward / Pickup notes                               |
+| 3   | Admin → Transfer routes | Mactan Airport → Cebu City | Intro (reverse direction)        | same file § Reverse / Intro                                      |
+| 4   | Admin → Transfer routes | Mactan Airport → Cebu City | Pickup notes (reverse direction) | same file § Reverse / Pickup notes                               |
 ```
 
 …continuing through all 26.

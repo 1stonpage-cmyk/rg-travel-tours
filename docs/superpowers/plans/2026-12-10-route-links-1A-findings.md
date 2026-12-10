@@ -5,15 +5,15 @@ task brief's diagnosis is a month out of date and the real cause is architectura
 
 ## 1. Who links to `/transfers/:slug` today
 
-| File | Link | Status |
-| --- | --- | --- |
-| `client/src/components/home/PopularTransfers.tsx:125` | `<Link to={` + "`/transfers/${route.slug}`" + `}>` — the card's From→To title | **already built** (Task 9, SEO fixes, 2026-11-24) |
-| `client/src/components/home/PopularTransfers.tsx` (Book button) | `/transfer?productType=transfer_one_way&routeId={id}&direction=forward` | already built, already a separate control |
-| `client/src/pages/public/TransferBookingPage.tsx:1409,1418` | `/transfer`'s "All transfer routes" — every forward slug plus every reverse slug | already built |
-| `client/src/pages/public/TransferRoutePage.tsx:366` | FAQ "Need the return trip?" → the other direction | already built |
-| `client/src/pages/public/TransferRoutePage.tsx:427` | "Other transfers from {place}" related list | already built |
-| `client/src/components/layout/SiteFooter.tsx` | nothing — `visibleNav` only | **MISSING** |
-| `client/src/components/layout/SiteHeader.tsx` | nav only | by design |
+| File                                                            | Link                                                                             | Status                                            |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `client/src/components/home/PopularTransfers.tsx:125`           | `<Link to={` + "`/transfers/${route.slug}`" + `}>` — the card's From→To title    | **already built** (Task 9, SEO fixes, 2026-11-24) |
+| `client/src/components/home/PopularTransfers.tsx` (Book button) | `/transfer?productType=transfer_one_way&routeId={id}&direction=forward`          | already built, already a separate control         |
+| `client/src/pages/public/TransferBookingPage.tsx:1409,1418`     | `/transfer`'s "All transfer routes" — every forward slug plus every reverse slug | already built                                     |
+| `client/src/pages/public/TransferRoutePage.tsx:366`             | FAQ "Need the return trip?" → the other direction                                | already built                                     |
+| `client/src/pages/public/TransferRoutePage.tsx:427`             | "Other transfers from {place}" related list                                      | already built                                     |
+| `client/src/components/layout/SiteFooter.tsx`                   | nothing — `visibleNav` only                                                      | **MISSING**                                       |
+| `client/src/components/layout/SiteHeader.tsx`                   | nav only                                                                         | by design                                         |
 
 Every one of those is a React Router `<Link>`, which renders a real `<a href>`. So the brief's
 2A bullets 1, 3 and 4 are satisfied already; **only the footer list is missing.**
@@ -72,15 +72,15 @@ Resolver `resolveTransferRoute` (`resolvers.ts:1085`): title, description, canon
 
 7 route rows → 13 pages, matching all 13 route URLs in the live sitemap exactly.
 
-| slug | from → to | types | duration | reverse | cancel | Van | SUV | inclusions |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `mactan-airport-to-cebu-city` | Mactan-Cebu International Airport → Cebu City | airport→city | 45 min | yes | 24 h | ₱2,500 / 12 seats | ₱2,000 / 4 seats | — |
-| `mactan-airport-to-hagnaya-port` | Mactan-Cebu International Airport → Hagnaya Port | airport→pier | 180 min | yes | 24 h | ₱6,000 | ₱5,500 | — |
-| `mactan-airport-to-moalboal` | Mactan-Cebu International Airport → Moalboal | airport→destination | 180 min | yes | 24 h | ₱6,000 | ₱5,500 | — |
-| `cebu-pier-1-to-moalboal` | Cebu Pier 1 → Moalboal | pier→destination | 180 min | yes | 24 h | ₱6,000 | ₱5,500 | — |
-| `mactan-airport-to-oslob` | Mactan-Cebu International Airport → Oslob | airport→destination | 210 min | yes | 24 h | ₱6,500 | ₱6,000 | — |
-| `badian` | Mactan-Cebu International Airport → Badian | airport→destination | 210 min | yes | 24 h | ₱6,500 | ₱6,000 | Fuel / Toll Fee |
-| `balamban` | Mactan-Cebu International Airport → Balamban | airport→destination | 210 min | **no** | 24 h | ₱6,000 | ₱5,500 | Fuel / Toll Fee |
+| slug                             | from → to                                        | types               | duration | reverse | cancel | Van               | SUV              | inclusions      |
+| -------------------------------- | ------------------------------------------------ | ------------------- | -------- | ------- | ------ | ----------------- | ---------------- | --------------- |
+| `mactan-airport-to-cebu-city`    | Mactan-Cebu International Airport → Cebu City    | airport→city        | 45 min   | yes     | 24 h   | ₱2,500 / 12 seats | ₱2,000 / 4 seats | —               |
+| `mactan-airport-to-hagnaya-port` | Mactan-Cebu International Airport → Hagnaya Port | airport→pier        | 180 min  | yes     | 24 h   | ₱6,000            | ₱5,500           | —               |
+| `mactan-airport-to-moalboal`     | Mactan-Cebu International Airport → Moalboal     | airport→destination | 180 min  | yes     | 24 h   | ₱6,000            | ₱5,500           | —               |
+| `cebu-pier-1-to-moalboal`        | Cebu Pier 1 → Moalboal                           | pier→destination    | 180 min  | yes     | 24 h   | ₱6,000            | ₱5,500           | —               |
+| `mactan-airport-to-oslob`        | Mactan-Cebu International Airport → Oslob        | airport→destination | 210 min  | yes     | 24 h   | ₱6,500            | ₱6,000           | —               |
+| `badian`                         | Mactan-Cebu International Airport → Badian       | airport→destination | 210 min  | yes     | 24 h   | ₱6,500            | ₱6,000           | Fuel / Toll Fee |
+| `balamban`                       | Mactan-Cebu International Airport → Balamban     | airport→destination | 210 min  | **no**  | 24 h   | ₱6,000            | ₱5,500           | Fuel / Toll Fee |
 
 All `pricing_mode = per_vehicle`, `min_paying_pax = 1`, **zero uploaded photos**, and five of
 seven have **no inclusions text**.
