@@ -351,6 +351,26 @@ export const transferRoutes = mysqlTable(
     inclusionsText: text('inclusions_text'),
     exclusionsText: text('exclusions_text'),
     /**
+     * Route-page body copy, PER DIRECTION (2026-12-10, route-links batch).
+     * One `transfer_routes` row serves two pages — `matchRouteDirection`
+     * swaps pickup and drop-off — and the facts genuinely differ: the
+     * forward page's pickup is an airport arrivals hall, the reverse page's
+     * is a hotel. A single shared column would publish the wrong one on the
+     * reverse page, which is an invented fact, not a simplification.
+     *
+     * `pageTitle`/`reversePageTitle` are COMPUTED (`transferRouteTitle()`),
+     * so this is the first forward/reverse pair in STORAGE — there was no
+     * precedent to follow.
+     *
+     * All four nullable with no default: null means "nothing written yet",
+     * and the route page renders nothing at all rather than placeholder
+     * copy on a live page.
+     */
+    introText: text('intro_text'),
+    reverseIntroText: text('reverse_intro_text'),
+    pickupNotes: text('pickup_notes'),
+    reversePickupNotes: text('reverse_pickup_notes'),
+    /**
      * "Popular transfers" home-page card (owner decision 2026-11-13, Task 1D).
      * Independent of `isActive`/`sortOrder` — a route can be sellable without
      * being featured, and vice versa is refused nowhere (an inactive route

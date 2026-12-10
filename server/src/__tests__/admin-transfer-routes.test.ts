@@ -49,7 +49,7 @@ import {
   vehicleTypes,
 } from '../db/schema';
 import { generateBookingRef } from '../services/booking-ref';
-import { customerContext, staffContext, testContext } from './helpers/ctx';
+import { customerContext, driverContext, staffContext, testContext } from './helpers/ctx';
 import { describeWithDb } from './helpers/db';
 
 /** Distinct enough to survive a suite run sharing the database with others. */
@@ -152,6 +152,10 @@ function routeInput(
     freeCancelHours: 24,
     inclusionsText: 'Fuel, driver, tolls',
     exclusionsText: 'Meals',
+    introText: null,
+    reverseIntroText: null,
+    pickupNotes: null,
+    reversePickupNotes: null,
     showOnHomePage: false,
     homePageBadge: null,
     homePageShortDescription: null,
@@ -747,6 +751,78 @@ describeWithDb('admin.transferRoutes', () => {
     // Read straight from the table too: `list` reshapes, and a reshaping bug
     // could hide a missing row behind a card built from the other one.
     expect(await priceRowsFor(id)).toEqual(before);
+  });
+
+  /* ------------------------------------------------------------------ *
+   * Route page content fields — per-direction intro and pickup notes.
+   * ------------------------------------------------------------------ */
+
+  /**
+   * Route page content fields (2026-12-10, route-links batch): intro and
+   * pickup notes, stored PER DIRECTION because the facts differ per
+   * direction — a shared pickup note would put "your driver meets you at
+   * arrivals with a name sign" on a hotel-pickup page, which is an invented
+   * fact on a live page (CLAUDE.md: do not invent facts).
+   */
+  it('saves and returns all four content fields', async () => {
+    const { id } = await createRoute();
+
+    await ownerApi().admin.transferRoutes.update({
+      id,
+      patch: {
+        introText: 'Forward intro.',
+        reverseIntroText: 'Reverse intro.',
+        pickupNotes: 'Forward pickup.',
+        reversePickupNotes: 'Reverse pickup.',
+      },
+    });
+
+    const row = (await ownerApi().admin.transferRoutes.list()).find((r) => r.id === id);
+    expect(row?.introText).toBe('Forward intro.');
+    expect(row?.reverseIntroText).toBe('Reverse intro.');
+    expect(row?.pickupNotes).toBe('Forward pickup.');
+    expect(row?.reversePickupNotes).toBe('Reverse pickup.');
+  });
+
+  it('keeps an unmentioned content field untouched and clears it on explicit null', async () => {
+    const { id } = await createRoute();
+
+    await ownerApi().admin.transferRoutes.update({ id, patch: { introText: 'Kept.' } });
+    await ownerApi().admin.transferRoutes.update({ id, patch: { pickupNotes: 'New.' } });
+
+    const afterOtherEdit = (await ownerApi().admin.transferRoutes.list()).find(
+      (r) => r.id === id,
+    );
+    expect(afterOtherEdit?.introText).toBe('Kept.');
+    expect(afterOtherEdit?.pickupNotes).toBe('New.');
+
+    await ownerApi().admin.transferRoutes.update({ id, patch: { introText: null } });
+    const cleared = (await ownerApi().admin.transferRoutes.list()).find((r) => r.id === id);
+    expect(cleared?.introText).toBeNull();
+  });
+
+  /**
+   * Fails closed (CLAUDE.md): the refusal is asserted AND the stored row is
+   * re-read, so a partial write cannot hide behind a thrown error. Both
+   * sessions reach the same `toursPricing` gate a dispatcher already fails
+   * on above, and a driver session on an admin procedure resolves no
+   * `ctx.adminSession` at all (`requireRole`) rather than the wrong role, so
+   * the driver id used here never has to resolve to a real driver.
+   */
+  it('refuses a dispatcher and a driver session on the content fields, writing nothing', async () => {
+    const { id } = await createRoute();
+    const dispatcherApi = appRouter.createCaller(
+      staffContext(dispatcherId, 'dispatcher') as never,
+    ).admin.transferRoutes;
+    const driverApi = appRouter.createCaller(driverContext(1) as never).admin.transferRoutes;
+
+    await expect(
+      dispatcherApi.update({ id, patch: { introText: 'nope' } }),
+    ).rejects.toThrow();
+    await expect(driverApi.update({ id, patch: { introText: 'nope' } })).rejects.toThrow();
+
+    const stored = (await ownerApi().admin.transferRoutes.list()).find((r) => r.id === id);
+    expect(stored?.introText).not.toBe('nope');
   });
 
   /**

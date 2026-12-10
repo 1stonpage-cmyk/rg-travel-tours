@@ -166,6 +166,16 @@ const transferRouteFieldsSchema = z
     inclusionsText: z.string().trim().max(5000).nullable(),
     exclusionsText: z.string().trim().max(5000).nullable(),
     /**
+     * Route-page body copy, PER DIRECTION (2026-12-10, route-links batch) —
+     * see `db/schema.ts`'s own comment on the columns these map onto. Same
+     * "present or absent on a patch, no special merge semantics" shape as
+     * `inclusionsText`/`exclusionsText` above.
+     */
+    introText: z.string().trim().max(5000).nullable(),
+    reverseIntroText: z.string().trim().max(5000).nullable(),
+    pickupNotes: z.string().trim().max(5000).nullable(),
+    reversePickupNotes: z.string().trim().max(5000).nullable(),
+    /**
      * "Popular transfers" home-page card (owner decision 2026-11-13, Task
      * 1D). Independent of `isActive`/`sortOrder` — see `db/schema.ts`'s own
      * comment on the columns these four fields map onto. Plain scalars, with
@@ -497,6 +507,11 @@ export interface TransferRouteAdminRow {
   freeCancelHours: number;
   inclusionsText: string | null;
   exclusionsText: string | null;
+  /** Route-page body copy, per direction — see `transferRouteFieldsSchema`'s own comment. */
+  introText: string | null;
+  reverseIntroText: string | null;
+  pickupNotes: string | null;
+  reversePickupNotes: string | null;
   /** "Popular transfers" home-page card — see `transferRouteFieldsSchema`'s own comment. */
   showOnHomePage: boolean;
   homePageBadge: string | null;

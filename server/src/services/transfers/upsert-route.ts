@@ -269,6 +269,14 @@ export function mergeTransferRoutePatch(
       patch.inclusionsText !== undefined ? patch.inclusionsText : stored.inclusionsText,
     exclusionsText:
       patch.exclusionsText !== undefined ? patch.exclusionsText : stored.exclusionsText,
+    introText: patch.introText !== undefined ? patch.introText : stored.introText,
+    reverseIntroText:
+      patch.reverseIntroText !== undefined ? patch.reverseIntroText : stored.reverseIntroText,
+    pickupNotes: patch.pickupNotes !== undefined ? patch.pickupNotes : stored.pickupNotes,
+    reversePickupNotes:
+      patch.reversePickupNotes !== undefined
+        ? patch.reversePickupNotes
+        : stored.reversePickupNotes,
     showOnHomePage:
       patch.showOnHomePage !== undefined ? patch.showOnHomePage : stored.showOnHomePage,
     homePageBadge: patch.homePageBadge !== undefined ? patch.homePageBadge : stored.homePageBadge,
@@ -307,6 +315,10 @@ function routeValues(params: TransferRouteUpsertParams) {
     freeCancelHours: params.freeCancelHours,
     inclusionsText: params.inclusionsText,
     exclusionsText: params.exclusionsText,
+    introText: params.introText,
+    reverseIntroText: params.reverseIntroText,
+    pickupNotes: params.pickupNotes,
+    reversePickupNotes: params.reversePickupNotes,
     showOnHomePage: params.showOnHomePage,
     homePageBadge: params.homePageBadge,
     // Same `?? 0` fallback `sortOrder` uses above, for the same reason: a
